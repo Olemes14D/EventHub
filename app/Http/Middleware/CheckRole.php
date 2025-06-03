@@ -13,10 +13,10 @@ class CheckRole
      *
      * @param  \Illuminate\Http\Request  $request
      * @param  \Closure(\Illuminate\Http\Request): (\Illuminate\Http\Response|\Illuminate\Http\RedirectResponse)  $next
-     * @param  string  $role
+     * @param  string  ...$roles
      * @return \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
      */
-    public function handle(Request $request, Closure $next, $role)
+    public function handle(Request $request, Closure $next, ...$roles)
     {
         // Vérifier si l'utilisateur est connecté
         if (!Auth::check()) {
@@ -25,9 +25,9 @@ class CheckRole
 
         $user = Auth::user();
 
-        // Vérifier si l'utilisateur a le bon rôle
-        if ($user->role !== $role) {
-            abort(403, 'Accès non autorisé. Rôle requis: ' . $role);
+        // Vérifier si l'utilisateur a un des rôles requis
+        if (!in_array($user->role, $roles)) {
+            abort(403, 'Accès non autorisé. Rôle(s) requis: ' . implode(', ', $roles));
         }
 
         return $next($request);

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * 
+ *
  *
  * @property int $id
  * @property int $organizer_id
@@ -129,7 +129,11 @@ class Event extends Model
         'gallery' => 'array',
         'tags' => 'array',
         'is_recurring' => 'boolean',
-        'featured' => 'boolean'
+        'featured' => 'boolean',
+        'registration_deadline' => 'datetime',
+        'recurrence_pattern' => 'array',
+        'latitude' => 'decimal:8',
+        'longitude' => 'decimal:8',
     ];
 
     // Relations
@@ -197,10 +201,13 @@ class Event extends Model
 
     public function getIsFavoritedAttribute()
     {
-        if (!auth()->check()) {
+        /** @var \Illuminate\Contracts\Auth\Guard $auth */
+        $auth = auth();
+
+        if (!$auth->check()) {
             return false;
         }
 
-        return $this->favorites()->where('user_id', auth()->id())->exists();
+        return $this->favorites()->where('user_id', $auth->id())->exists();
     }
 }

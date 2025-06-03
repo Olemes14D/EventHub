@@ -17,7 +17,7 @@ class OrganizerController extends Controller
 {
     public function __construct()
     {
-        $this->middleware(['auth', 'role:organizer']);
+        // $this->middleware(['auth', 'role:organizer']);
     }
 
     /**
@@ -25,38 +25,80 @@ class OrganizerController extends Controller
      */
     public function dashboard()
     {
-        $organizer = Auth::user();
+       $organizer = Auth::user();
 
-        // Statistiques de l'organisateur
-        $totalEvents = Event::where('organizer_id', $organizer->id)->count();
-        $publishedEvents = Event::where('organizer_id', $organizer->id)->where('status', 'published')->count();
-        $upcomingEvents = Event::where('organizer_id', $organizer->id)->upcoming()->count();
+    // Statistiques de l'organisateur
+    $totalEvents = Event::where('organizer_id', $organizer->id)->count();
+    $publishedEvents = Event::where('organizer_id', $organizer->id)->where('status', 'published')->count();
+    $upcomingEvents = Event::where('organizer_id', $organizer->id)->upcoming()->count();
 
-        // Revenus totaux
-        $totalRevenue = Order::whereHas('event', function($query) use ($organizer) {
-            $query->where('organizer_id', $organizer->id);
-        })->where('status', 'completed')->sum('total_amount');
+    // Revenus totaux
+    $totalRevenue = Order::whereHas('event', function($query) use ($organizer) {
+        $query->where('organizer_id', $organizer->id);
+    })->where('status', 'completed')->sum('total_amount');
 
-        // Billets vendus
-        $totalTicketsSold = Ticket::whereHas('event', function($query) use ($organizer) {
-            $query->where('organizer_id', $organizer->id);
-        })->where('status', '!=', 'cancelled')->count();
+    // Billets vendus
+    $totalTicketsSold = Ticket::whereHas('event', function($query) use ($organizer) {
+        $query->where('organizer_id', $organizer->id);
+    })->where('status', '!=', 'cancelled')->count();
 
-        // Événements récents
-        $recentEvents = Event::where('organizer_id', $organizer->id)
-            ->with(['category', 'ticketTypes'])
-            ->orderBy('created_at', 'desc')
-            ->limit(5)
-            ->get();
+    // Alias pour la compatibilité avec le template
+    $ticketsSold = $totalTicketsSold;
 
-        return view('organizer.dashboard', compact(
-            'totalEvents',
-            'publishedEvents',
-            'upcomingEvents',
-            'totalRevenue',
-            'totalTicketsSold',
-            'recentEvents'
-        ));
+    // Billets restants (capacité totale - billets vendus)
+    $totalCapacity = Event::where('organizer_id', $organizer->id)
+        ->where('status', 'published')
+        ->sum('max_capacity');
+    $ticketsRemaining = $totalCapacity - $totalTicketsSold;
+
+    // Taux de conversion (billets vendus / capacité totale)
+    $conversionRate = $totalCapacity > 0 ? round(($totalTicketsSold / $totalCapacity) * 100, 2) : 0;
+
+    // Types de billets pour l'organisateur
+    $ticketTypes = TicketType::whereHas('event', function($query) use ($organizer) {
+        $query->where('organizer_id', $organizer->id);
+    })->with('event')->get();
+
+    // Commandes récentes
+    $recentOrders = Order::whereHas('event', function($query) use ($organizer) {
+        $query->where('organizer_id', $organizer->id);
+    })->with(['user', 'event'])
+    ->orderBy('created_at', 'desc')
+    ->limit(10)
+    ->get();
+
+    // Événements récents
+    $recentEvents = Event::where('organizer_id', $organizer->id)
+        ->with(['category', 'ticketTypes'])
+        ->orderBy('created_at', 'desc')
+        ->limit(5)
+        ->get();
+
+    // Récupérer l'événement actuel (le plus récent ou celui sélectionné)
+    $event = Event::where('organizer_id', $organizer->id)
+        ->where('status', 'published')
+        ->upcoming()
+        ->first();
+
+    // AJOUTEZ CECI : Récupérer les catégories pour le menu déroulant
+    $categories = Category::all();
+
+    return view('organizer.dashboard', compact(
+        'totalEvents',
+        'publishedEvents',
+        'upcomingEvents',
+        'totalRevenue',
+        'totalTicketsSold',
+        'ticketsSold',
+        'ticketsRemaining',
+        'conversionRate',
+        'ticketTypes',
+        'recentOrders', // AJOUTEZ recentOrders
+        'recentEvents',
+        'event',
+        'categories'
+    ));
+
     }
 
     /**

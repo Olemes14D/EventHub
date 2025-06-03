@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class RedirectToDashboard
+{
+    /**
+     * Handle an incoming request.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  \Closure(\Illuminate\Http\Request): (\Illuminate\Http\Response|\Illuminate\Http\RedirectResponse)  $next
+     * @return \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
+     */
+    public function handle(Request $request, Closure $next)
+    {
+        if (Auth::check()) {
+            $user = Auth::user();
+
+            // Redirection basée sur le rôle
+            switch ($user->role) {
+                case 'organizer':
+                    return redirect()->route('organizer.dashboard');
+                case 'participant':
+                    return redirect()->route('participants.dashboard');
+                case 'admin':
+                    return redirect()->route('admin.dashboard');
+                default:
+                    return redirect()->route('participants.dashboard'); // fallback
+            }
+        }
+
+        return $next($request);
+    }
+}
