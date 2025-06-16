@@ -599,14 +599,22 @@
                 <div class="filter-group">
                     <i class="fas fa-map-marker-alt"></i>
                     <select class="filter-select" id="locationFilter">
-                        <option value="">Toutes les villes</option>
-                         @foreach($cities as $city)
-                         <option value="{{ $city }}">{{ $city }}</option>
-                         @endforeach
+                    <option value="">Toutes les villes</option>
+
+                    {{-- Affichage des villes disponibles --}}
+                    @forelse($cities ?? [] as $city)
+                        <option value="{{ $city }}">{{ $city }}</option>
+                    @empty
+                        {{-- Villes par défaut si aucune ville n'est trouvée dans la DB --}}
+                        <option value="cotonou">Cotonou</option>
+                        <option value="porto-novo">Porto-Novo</option>
+                        <option value="parakou">Parakou</option>
+                        <option value="abomey-calavi">Abomey-Calavi</option>
                         <option value="paris">Paris</option>
                         <option value="lyon">Lyon</option>
                         <option value="marseille">Marseille</option>
-                    </select>
+                    @endforelse
+                </select>
                 </div>
 
                 <div class="filter-group">
@@ -733,123 +741,56 @@
             </div>
 
             <div class="events-grid" id="eventsGrid">
-                 @foreach($events as $event)
-                <div class="event-card" data-category="music" data-location="paris" data-price="45">
-                    <div class="event-image">
-                         <img src="{{ $event->cover_image }}" alt="{{ $event->title }}">
-                        <button class="favorite-btn" onclick="toggleFavorite(this, 1)">
-                            <i class="far fa-heart"></i>
-                        </button>
-                    </div>
-                    <div class="event-info">
-                        <span class="event-category">Musique</span>
-                         <span class="event-category">{{ $event->category->name }}</span>
-                        <h3 class="event-title">Concert Jazz au Sunset</h3>
-                         <h3 class="event-title">{{ $event->title }}</h3>
-                        <div class="card-location">
-                            <i class="fas fa-map-marker-alt"></i>
-                            Paris, France
-                             {{ $event->venue_city }}, {{ $event->venue_country }}
+                @forelse($events ?? [] as $event)
+                    <div class="event-card"
+                        data-category="{{ $event->category->slug ?? '' }}"
+                        data-location="{{ strtolower($event->venue_city ?? '') }}"
+                        data-price="{{ $event->ticketTypes->min('price') ?? 0 }}">
+                        <div class="event-image">
+                            @if($event->cover_image)
+                                <img src="{{ asset('storage/' . $event->cover_image) }}" alt="{{ $event->title }}">
+                            @else
+                                <img src="{{ asset('images/default-event.jpg') }}" alt="{{ $event->title }}">
+                            @endif
+                            <button class="favorite-btn" onclick="toggleFavorite(this, {{ $event->id }})">
+                                <i class="far fa-heart"></i>
+                            </button>
                         </div>
-                        <div class="card-date">
-                            <i class="fas fa-calendar"></i>
-                            15 Juin 2024 - 20h00
-                             {{ \Carbon\Carbon::parse($event->start_date)->format('d M Y - H:i') }}
-                        </div>
-                        <div class="event-meta">
-                            <span class="event-price">25€</span>
-                             <span class="event-price">{{ $event->ticketTypes->min('price') }}€</span>
-                            <span class="participants-count">
-                                <i class="fas fa-users"></i>
-                                42 participants
-                                 {{ $event->tickets->count() }} participants
-                            </span>
-                        </div>
-                    </div>
-                </div>
-                 @endforeach
-
-                <!-- Plus d'exemples d'événements -->
-                <div class="event-card" data-category="sports" data-location="lyon" data-price="0">
-                    <div class="event-image">
-                        <button class="favorite-btn" onclick="toggleFavorite(this, 2)">
-                            <i class="far fa-heart"></i>
-                        </button>
-                    </div>
-                    <div class="event-info">
-                        <span class="event-category">Sports</span>
-                        <h3 class="event-title">Tournoi de Tennis Amateur</h3>
-                        <div class="card-location">
-                            <i class="fas fa-map-marker-alt"></i>
-                            Lyon, France
-                        </div>
-                        <div class="card-date">
-                            <i class="fas fa-calendar"></i>
-                            18 Juin 2024 - 14h00
-                        </div>
-                        <div class="event-meta">
-                            <span class="event-price">Gratuit</span>
-                            <span class="participants-count">
-                                <i class="fas fa-users"></i>
-                                18 participants
-                            </span>
+                        <div class="event-info">
+                            <span class="event-category">{{ $event->category->name ?? 'Non catégorisé' }}</span>
+                            <h3 class="event-title">{{ $event->title }}</h3>
+                            <div class="card-location">
+                                <i class="fas fa-map-marker-alt"></i>
+                                {{ $event->venue_city ?? 'Non spécifié' }}@if($event->venue_country), {{ $event->venue_country }}@endif
+                            </div>
+                            <div class="card-date">
+                                <i class="fas fa-calendar"></i>
+                                {{ \Carbon\Carbon::parse($event->start_date)->format('d M Y - H:i') }}
+                            </div>
+                            <div class="event-meta">
+                                @php
+                                    $minPrice = $event->ticketTypes->min('price');
+                                    $ticketCount = $event->tickets->count();
+                                @endphp
+                                <span class="event-price">
+                                    @if($minPrice > 0)
+                                        {{ number_format($minPrice, 0, ',', ' ') }}€
+                                    @else
+                                        Gratuit
+                                    @endif
+                                </span>
+                                <span class="participants-count">
+                                    <i class="fas fa-users"></i>
+                                    {{ $ticketCount }} participant{{ $ticketCount > 1 ? 's' : '' }}
+                                </span>
+                            </div>
                         </div>
                     </div>
-                </div>
-
-                <div class="event-card" data-category="technology" data-location="paris" data-price="75">
-                    <div class="event-image">
-                        <button class="favorite-btn" onclick="toggleFavorite(this, 3)">
-                            <i class="far fa-heart"></i>
-                        </button>
+                @empty
+                    <div class="no-events">
+                        <p>Aucun événement trouvé pour le moment.</p>
                     </div>
-                    <div class="event-info">
-                        <span class="event-category">Technologie</span>
-                        <h3 class="event-title">Workshop IA et Machine Learning</h3>
-                        <div class="card-location">
-                            <i class="fas fa-map-marker-alt"></i>
-                            Paris, France
-                        </div>
-                        <div class="card-date">
-                            <i class="fas fa-calendar"></i>
-                            25 Juin 2024 - 09h00
-                        </div>
-                        <div class="event-meta">
-                            <span class="event-price">75€</span>
-                            <span class="participants-count">
-                                <i class="fas fa-users"></i>
-                                32 participants
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="event-card" data-category="food" data-location="marseille" data-price="35">
-                    <div class="event-image">
-                        <button class="favorite-btn" onclick="toggleFavorite(this, 4)">
-                            <i class="far fa-heart"></i>
-                        </button>
-                    </div>
-                    <div class="event-info">
-                        <span class="event-category">Gastronomie</span>
-                        <h3 class="event-title">Cours de Cuisine Méditerranéenne</h3>
-                        <div class="card-location">
-                            <i class="fas fa-map-marker-alt"></i>
-                            Marseille, France
-                        </div>
-                        <div class="card-date">
-                            <i class="fas fa-calendar"></i>
-                            28 Juin 2024 - 18h00
-                        </div>
-                        <div class="event-meta">
-                            <span class="event-price">35€</span>
-                            <span class="participants-count">
-                                <i class="fas fa-users"></i>
-                                12 participants
-                            </span>
-                        </div>
-                    </div>
-                </div>
+                @endforelse
             </div>
 
             <div style="text-align: center; margin-top: 3rem;">

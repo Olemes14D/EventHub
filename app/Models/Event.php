@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  *
@@ -162,6 +163,27 @@ class Event extends Model
         return $this->belongsToMany(User::class, 'event_favorites');
     }
 
+    public function tickets()
+    {
+        return $this->hasMany(Ticket::class);
+    }
+
+    /**
+     * Relation avec les commandes
+     */
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    /**
+     * Relation avec les vues d'événements
+     */
+    public function eventViews()
+    {
+        return $this->hasMany(EventView::class);
+    }
+
     // Scopes
     public function scopePublished(Builder $query)
     {
@@ -181,6 +203,20 @@ class Event extends Model
     public function scopeUpcoming(Builder $query)
     {
         return $query->where('start_date', '>=', now());
+    }
+
+    /**
+     * Scope pour les événements populaires (les plus vus)
+     */
+    public function scopePopular(Builder $query, $limit = 8)
+    {
+        return $query->select('events.*')
+            ->withCount('eventViews')
+            ->published()
+            ->public()
+            ->upcoming()
+            ->orderBy('event_views_count', 'desc')
+            ->limit($limit);
     }
 
     // Accessors
@@ -209,5 +245,87 @@ class Event extends Model
         }
 
         return $this->favorites()->where('user_id', $auth->id())->exists();
+    }
+
+    // Méthodes statiques pour les événements populaires
+
+    /**
+     * Méthode statique pour récupérer les événements les plus populaires
+     */
+    public static function getMostPopular($limit = 8)
+    {
+        return static::select('events.*')
+            ->withCount('eventViews')
+            ->where('status', 'published')
+            ->where('visibility', 'public')
+            ->where('start_date', '>', now())
+            ->orderBy('event_views_count', 'desc')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * Méthode alternative avec sous-requête pour éviter le problème GROUP BY
+     * SOLUTION RECOMMANDÉE pour résoudre l'erreur SQL
+     */
+    public static function getPopularEvents($limit = 8)
+    {
+        // Récupérer les IDs des événements les plus vus
+        $popularEventIds = DB::table('event_views')
+            ->select('event_id', DB::raw('COUNT(*) as views_count'))
+            ->groupBy('event_id')
+            ->orderBy('views_count', 'desc')
+            ->limit($limit)
+            ->pluck('event_id');
+
+        if ($popularEventIds->isEmpty()) {
+            // Si aucune vue n'existe, retourner les événements récents
+            return static::where('status', 'published')
+                ->where('visibility', 'public')
+                ->where('start_date', '>', now())
+                ->with(['category', 'organizer', 'ticketTypes'])
+                ->latest('created_at')
+                ->limit($limit)
+                ->get();
+        }
+
+        // Récupérer les événements complets avec leurs relations
+        return static::whereIn('id', $popularEventIds)
+            ->where('status', 'published')
+            ->where('visibility', 'public')
+            ->where('start_date', '>', now())
+            ->with(['category', 'organizer', 'ticketTypes'])
+            ->withCount('eventViews')
+            ->get()
+            ->sortByDesc('event_views_count')
+            ->take($limit);
+    }
+
+    /**
+     * Méthode pour enregistrer une vue sur un événement
+     */
+    public function recordView($userId = null, $ipAddress = null, $userAgent = null, $referrer = null)
+    {
+        // Éviter les vues multiples du même utilisateur/IP dans les 24h
+        $existingView = $this->eventViews()
+            ->where(function($query) use ($userId, $ipAddress) {
+                if ($userId) {
+                    $query->where('user_id', $userId);
+                } else {
+                    $query->where('ip_address', $ipAddress);
+                }
+            })
+            ->where('viewed_at', '>', now()->subDay())
+            ->first();
+
+        if (!$existingView) {
+            $this->eventViews()->create([
+                'user_id' => $userId,
+                'ip_address' => $ipAddress,
+                'user_agent' => $userAgent,
+                'referrer' => $referrer,
+                'viewed_at' => now(),
+            ]);
+        }
     }
 }

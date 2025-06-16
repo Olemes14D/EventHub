@@ -109,6 +109,6 @@ class ParticipantController extends Controller
             ->orderBy('start_date', 'asc')
             ->paginate(12);
 
-        return view('participants.events', compact('events'));
+        return view('home.index', compact('events'));
     }
 }

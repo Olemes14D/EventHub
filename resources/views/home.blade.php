@@ -28,6 +28,7 @@
         .header {
             text-align: center;
             margin-bottom: 40px;
+
         }
 
         .header h1 {
@@ -451,7 +452,7 @@
 <body>
     <div class="container">
         <!-- En-tête -->
-        <div class="header">
+        <div class="header" style="background-image: url('event1.jpg')">
             <h1>Découvrez nos Événements</h1>
             <p>Trouvez l'événement parfait parmi notre sélection</p>
         </div>

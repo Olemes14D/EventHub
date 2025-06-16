@@ -16,71 +16,65 @@ class HomeController extends Controller
      */
     public function index()
     {
-        // Événements en vedette pour la page d'accueil
-        $featuredEvents = Event::with(['category', 'organizer', 'ticketTypes'])
+        // Événements à la une (featured)
+        $featuredEvents = Event::featured()
             ->published()
             ->public()
-            ->featured()
             ->upcoming()
+            ->with(['category', 'organizer'])
             ->limit(6)
             ->get();
 
-        // Prochains événements
-        $upcomingEvents = Event::with(['category', 'organizer', 'ticketTypes'])
-            ->published()
+        // Événements populaires (les plus vus)
+        $popularEvents = Event::getPopularEvents(8);
+
+        // Événements récents
+        $recentEvents = Event::published()
             ->public()
             ->upcoming()
+            ->with(['category', 'organizer'])
+            ->latest('created_at')
             ->limit(8)
             ->get();
 
-        // Toutes les catégories
-        $categories = Category::all();
+        // AJOUT : Tous les événements pour la liste/grille principale
+        $events = Event::published()
+            ->public()
+            ->upcoming()
+            ->with(['category', 'organizer', 'ticketTypes'])
+            ->orderBy('start_date', 'asc')
+            ->paginate(12);
 
-        // Récupérer toutes les villes distinctes des événements publiés
+        // Événements par catégorie
+        $categories = Category::withCount(['events' => function($query) {
+            $query->published()->public()->upcoming();
+        }])
+        ->orderBy('events_count', 'desc')
+        ->limit(8)
+        ->get();
+
+        // Récupérer les villes distinctes pour les filtres
         $cities = Event::published()
             ->public()
+            ->upcoming()
             ->whereNotNull('venue_city')
             ->where('venue_city', '!=', '')
             ->distinct()
             ->pluck('venue_city')
+            ->filter()
             ->sort()
-            ->values()
-            ->toArray();
-
-        // Alternative si vous voulez inclure les événements à venir uniquement
-        // $cities = Event::published()
-        //     ->public()
-        //     ->upcoming()
-        //     ->whereNotNull('venue_city')
-        //     ->where('venue_city', '!=', '')
-        //     ->distinct()
-        //     ->pluck('venue_city')
-        //     ->sort()
-        //     ->values()
-        //     ->toArray();
-
-        // Tous les événements pour les filtres et la recherche
-        $events = Event::with(['category', 'organizer', 'ticketTypes'])
-            ->published()
-            ->public()
-            ->upcoming()
-            ->orderBy('start_date', 'asc')
-            ->get();
-
-        // Statistiques (optionnel)
-        $totalEvents = Event::published()->public()->upcoming()->count();
-        $totalCategories = Category::count();
+            ->values();
 
         return view('home.index', compact(
             'featuredEvents',
-            'upcomingEvents',
-            'events',
+            'popularEvents',
+            'recentEvents',
+            'events',           // AJOUT
             'categories',
-            'cities',
-            'totalEvents',
-            'totalCategories'
+            'cities'
         ));
     }
+
 
     /**
      * Récupérer les événements avec filtres via AJAX
