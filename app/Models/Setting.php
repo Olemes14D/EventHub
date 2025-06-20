@@ -124,11 +124,13 @@ class Setting extends Model
     /**
      * Méthode pour récupérer toutes les configurations sous forme de tableau
      */
-    public static function all(): array
+    public static function allAsKeyValue(): array
     {
         return static::query()
             ->get()
             ->pluck('value', 'key')
             ->toArray();
     }
+
+
 }

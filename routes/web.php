@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\EventController;
+use App\Http\Controllers\Organizer\EventController;
 use App\Http\Controllers\EventFavoriteController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Auth\SocialAuthController;
@@ -18,385 +18,353 @@ use App\Http\Controllers\Admin\SystemSettingsController;
 use App\Http\Controllers\Admin\ReportsController;
 use App\Http\Controllers\Admin\Api\DashboardApiController;
 use App\Http\Controllers\DashboardController;
-use App\Mail\Testmail;
-use Illuminate\Support\Facades\Mail;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\OrganizerController;
 use App\Http\Controllers\OrderItemController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\CheckRoleController;
-use App\Http\Middleware\CheckRole;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\PublicEventController;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\Organizer\TeamController;
+use App\Http\Controllers\Organizer\SettingController;
+use App\Http\Controllers\Organizer\StatisticController;
+use App\Http\Controllers\Organizer\MessageController;
+use App\Http\Controllers\Organizer\LivestreamingController;
 
-Route::get('/', [HomeController::class, 'index']);
+// ===== ROUTES PUBLIQUES =====
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
-// Route::get('/', function () {
-//     Mail::
-//         to(["olemesakowe01@gmail.com", "odilon akowe"])
-//         ->send(new Testmail());
-//     return view('events.index');
-// });
+// Routes publiques des événements
+Route::prefix('events')->name('events.')->group(function () {
+    Route::get('/', [PublicEventController::class, 'catalog'])->name('catalog');
+    Route::get('/search', [PublicEventController::class, 'search'])->name('search');
+    Route::get('/upcoming', [PublicEventController::class, 'upcoming'])->name('upcoming');
+    Route::get('/popular', [PublicEventController::class, 'popular'])->name('popular');
+    Route::get('/trending', [PublicEventController::class, 'trending'])->name('trending');
+    Route::get('/city/{city}', [PublicEventController::class, 'byCity'])->name('by-city');
+    Route::get('/category/{categorySlug}', [PublicEventController::class, 'byCategory'])->name('by-category');
+    Route::get('/{event}', [PublicEventController::class, 'show'])->name('show');
 
-Route::post('/users', [AuthController::class, 'store'])->name('users.store');
+    // Routes pour l'achat de billets (publiques)
+    Route::get('/{event}/tickets', [PublicEventController::class, 'tickets'])->name('tickets');
+    Route::post('/{event}/tickets/purchase', [PublicEventController::class, 'purchaseTickets'])->name('tickets.purchase');
+    Route::get('/{event}/payment/success', [PublicEventController::class, 'paymentSuccess'])->name('payment.success');
+    Route::get('/{event}/payment/cancel', [PublicEventController::class, 'paymentCancel'])->name('payment.cancel');
+});
 
-Route::get('/verification-notice', function() {
-    return view('auth.verify-email'); // ta vue perso, par exemple resources/views/auth/verify-email.blade.php
-})->name('verification.notice')->middleware('auth');
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
+// API publique
+Route::prefix('api')->name('api.')->group(function () {
+    Route::get('/events/autocomplete', [PublicEventController::class, 'autocomplete'])->name('events.autocomplete');
+});
 
+// ===== ROUTES D'AUTHENTIFICATION =====
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [AuthController::class, 'login']);
+    Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/users', [AuthController::class, 'store'])->name('users.store');
 
+    // Routes de réinitialisation de mot de passe
+    Route::get('/forgot-password', [ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
+    Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail'])->name('password.email');
+    Route::get('/reset-password/{token}', [ResetPasswordController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [ResetPasswordController::class, 'reset'])->name('password.update');
+});
+
+// Déconnexion
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+
+// ===== ROUTES DE VÉRIFICATION EMAIL =====
+Route::middleware('auth')->group(function () {
+    Route::get('/verification-notice', function() {
+        return view('auth.verify-email');
+    })->name('verification.notice');
+
+    Route::get('/verify-email', [VerificationController::class, 'showForm'])->name('verification.form');
+    Route::post('/verify-email', [VerificationController::class, 'verify'])->name('verification.verify');
+});
+
+// ===== DASHBOARD PRINCIPAL AVEC REDIRECTION =====
+Route::middleware(['auth'])->group(function () {
+    Route::get('/dashboard/redirect', function () {
+        $user = Auth::user();
+
+        if ($user->hasRole('admin')) {
+            return redirect()->route('admin.dashboard');
+        } elseif ($user->hasRole('organizer')) {
+            return redirect()->route('organizer.dashboard');
+        } elseif ($user->hasRole('participant')) {
+            return redirect()->route('participant.dashboard');
+        }
+
+        return redirect()->route('home');
+    })->name('dashboard');
+});
+
+// ===== ROUTES UTILISATEURS AUTHENTIFIÉS =====
+Route::middleware(['auth'])->group(function () {
+    // Favoris d'événements
+    Route::post('/events/{eventId}/favorite', [EventFavoriteController::class, 'store'])->name('events.favorite');
+    Route::delete('/events/{eventId}/unfavorite', [EventFavoriteController::class, 'destroy'])->name('events.unfavorite');
+    Route::post('/events/{eventId}/toggle-favorite', [PublicEventController::class, 'toggleFavorite'])->name('events.toggle-favorite');
+
+    // Commandes et articles
+    Route::prefix('orders')->name('orders.')->group(function () {
+        Route::get('/{order}/items', [OrderItemController::class, 'index'])->name('items.index');
+        Route::post('/{order}/items', [OrderItemController::class, 'store'])->name('items.store');
+        Route::get('/{order}/items/summary', [OrderItemController::class, 'summaryByEvent'])->name('items.summary');
+        Route::post('/{order}/items/confirm', [OrderItemController::class, 'confirmItems'])->name('items.confirm');
+    });
+
+    Route::prefix('order-items')->name('order-items.')->group(function () {
+        Route::get('/{item}', [OrderItemController::class, 'show'])->name('show');
+        Route::put('/{item}', [OrderItemController::class, 'update'])->name('update');
+        Route::delete('/{item}', [OrderItemController::class, 'destroy'])->name('destroy');
+    });
+});
+
+// ===== ROUTES ADMIN =====
+Route::prefix('admin')->middleware(['auth','role:admin'])->name('admin.')->group(function () {
+    // Dashboard admin
+    Route::get('/dashboard', [AdminController::class, 'index'])->name('dashboard');
+    Route::get('/statistics', [AdminController::class, 'statistics'])->name('statistics');
 
     // Gestion des utilisateurs
-    // Route::prefix('users')->name('users.')->group(function () {
+    Route::prefix('users')->name('users.')->group(function () {
+        Route::get('/', [UserManagementController::class, 'index'])->name('index');
+        Route::get('/{user}', [UserManagementController::class, 'show'])->name('show');
+        Route::post('/{user}/suspend', [UserManagementController::class, 'suspend'])->name('suspend');
+        Route::post('/{user}/activate', [UserManagementController::class, 'activate'])->name('activate');
+        Route::delete('/{user}', [UserManagementController::class, 'destroy'])->name('destroy');
+        Route::get('/by-role/{role}', [UserManagementController::class, 'getUsersByRole'])->name('by-role');
+    });
 
-    //     Route::get('/', [UserManagementController::class, 'index'])->name('index');
-    //     Route::get('/{user}', [UserManagementController::class, 'show'])->name('show');
-    //     Route::put('/{user}/status', [UserManagementController::class, 'updateStatus'])->name('update-status');
-    //     Route::delete('/{user}', [UserManagementController::class, 'destroy'])->name('destroy');
-    // });
+    // Modération des événements - Avec permissions spéciales pour admin
+    Route::prefix('events')->name('events.')->group(function () {
+        Route::get('/', [EventModerationController::class, 'index'])->name('index');
 
-    // Modération des événements
-    // Route::prefix('events')->name('events.')->group(function () {
-    //     Route::get('/', [EventModerationController::class, 'index'])->name('index');
-    //     Route::get('/{event}', [EventModerationController::class, 'show'])->name('show');
-    //     Route::put('/{event}/approve', [EventModerationController::class, 'approve'])->name('approve');
-    //     Route::put('/{event}/reject', [EventModerationController::class, 'reject'])->name('reject');
-    //     Route::delete('/{event}', [EventModerationController::class, 'destroy'])->name('destroy');
-    // });
+        // Routes avec permissions spécifiques
+        Route::middleware('event.permission:view')->group(function () {
+            Route::get('/{event}', [EventModerationController::class, 'show'])->name('show');
+        });
 
-    // Statistiques
-    // Route::prefix('statistics')->name('statistics.')->group(function () {
-    //     Route::get('/', [StatisticsController::class, 'index'])->name('index');
-    //     Route::get('/export', [StatisticsController::class, 'export'])->name('export');
-    // });
+        Route::middleware('event.permission:moderate')->group(function () {
+            Route::post('/{event}/approve', [EventModerationController::class, 'approve'])->name('approve');
+            Route::post('/{event}/reject', [EventModerationController::class, 'reject'])->name('reject');
+            Route::post('/{event}/restore', [EventModerationController::class, 'restore'])->name('restore');
+        });
 
-    // Gestion des contenus
-    // Route::prefix('content')->name('content.')->group(function () {
-    //     Route::get('/', [ContentManagementController::class, 'index'])->name('index');
-    //     Route::put('/{content}/moderate', [ContentManagementController::class, 'moderate'])->name('moderate');
-    // });
+        Route::middleware('event.permission:delete')->group(function () {
+            Route::delete('/{event}', [EventModerationController::class, 'destroy'])->name('destroy');
+        });
+    });
 
-    // Configuration système
-    // Route::prefix('settings')->name('settings.')->group(function () {
-    //     Route::get('/', [SystemSettingsController::class, 'index'])->name('index');
-    //     Route::post('/', [SystemSettingsController::class, 'update'])->name('update');
-    // });
+    // Paramètres système
+    Route::prefix('settings')->name('settings.')->group(function () {
+        Route::get('/', [SystemSettingsController::class, 'index'])->name('index');
+        Route::put('/', [SystemSettingsController::class, 'update'])->name('update');
+    });
 
-    // Signalements
-    // Route::prefix('reports')->name('reports.')->group(function () {
-    //     Route::get('/', [ReportsController::class, 'index'])->name('index');
-    //     Route::get('/{report}', [ReportsController::class, 'show'])->name('show');
-    //     Route::put('/{report}/resolve', [ReportsController::class, 'resolve'])->name('resolve');
-    // });
+    // Rapports
+    Route::prefix('reports')->name('reports.')->group(function () {
+        Route::get('/', [ReportsController::class, 'index'])->name('index');
+        Route::get('/export', [ReportsController::class, 'export'])->name('export');
+    });
 
-    // API pour le dashboard
+    // API Admin
     Route::prefix('api')->name('api.')->group(function () {
-        Route::get('/dashboard-stats', [DashboardApiController::class, 'getStats'])->name('dashboard-stats');
-        Route::get('/recent-activities', [DashboardApiController::class, 'getRecentActivities'])->name('recent-activities');
-        Route::get('/chart-data', [DashboardApiController::class, 'getChartData'])->name('chart-data');
+        Route::get('/dashboard-stats', [DashboardApiController::class, 'stats'])->name('dashboard.stats');
     });
 });
 
-// Routes organisateur (avec middleware auth et role)
-Route::middleware(['auth', 'role:organizer'])->prefix('organizer')->name('organizer.')->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+// ===== ROUTES ORGANISATEUR =====
+Route::prefix('organizer')->middleware(['auth', 'role:organizer'])->name('organizer.')->group(function () {
+    // Dashboard organisateur
+    Route::get('/', [OrganizerController::class, 'dashboard'])->name('dashboard');
+    Route::get('/dashboard', [OrganizerController::class, 'dashboard'])->name('dashboard.index');
 
-    // Gestion des événements
-    Route::resource('events', EventController::class);
-    Route::get('/organizer/tickets/manage', [TicketController::class, 'manage'])->name('organizer.tickets.manage');
+    // ===== GESTION DES ÉVÉNEMENTS =====
+    // Routes de listing des événements (accessible sans middleware de permission)
+    Route::get('/events', [OrganizerController::class, 'index'])->name('organizer.events.index');
+    Route::get('/events/index', [OrganizerController::class, 'index'])->name('events.index.explicit');
 
-    // Autres routes organisateur...
-    Route::get('/participants', [ParticipantController::class, 'index'])->name('participants');
-    Route::get('/statistics', [StatisticsController::class, 'index'])->name('statistics');
-    Route::get('/messages', [MessageController::class, 'index'])->name('messages');
-    // Route::get('/dashboard/organizer', [DashboardController::class, 'organizerDashboard'])->name('dashboard.organizer');
-    Route::resource('organizer/events', EventController::class)->names([
-    'index' => 'organizer.events.index',
-    'create' => 'organizer.events.create',
-    'store' => 'organizer.events.store', // C'est celle-ci dont nous avons besoin pour le POST
-    'show' => 'organizer.events.show',
-    'edit' => 'organizer.events.edit',
-    'update' => 'organizer.events.update',
-    'destroy' => 'organizer.events.destroy',
-]);
-});
-
-// Routes des événements
-Route::get('/events', [EventController::class, 'index'])->name('home.index');
-Route::get('/events/search', [EventController::class, 'search'])->name('events.search');
-Route::get('/events/filter', [EventController::class, 'filter'])->name('events.filter');
-Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
-
-// Resource route (si vous en avez besoin)
-Route::resource('events', EventController::class)->except(['index', 'show']);
-
-// Routes des favoris
-Route::middleware(['auth'])->group(function () {
-    Route::post('/events/favorite', [EventFavoriteController::class, 'store'])->name('events.favorite');
-    Route::delete('/events/unfavorite', [EventFavoriteController::class, 'destroy'])->name('events.unfavorite');
-});
-
-// Routes d'authentification
-Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
-Route::post('/register', [AuthController::class, 'register']);
-    // Dashboard général
-    Route::get('/dashboard', function () {
-        return view('participants.dashboard');
-    })->name('dashboard');
-
-// Route générique dashboard qui redirige selon le rôle
-// Route::get('/dashboard', function () {
-//     return redirect()->route('dashboard.redirect');
-// })->middleware(['auth', 'dashboard']);
-
-// Route de redirection basée sur le rôle
-Route::get('/dashboard/redirect', function () {
-    $user = Auth::user();
-
-    switch ($user->role) {
-        case 'organizer':
-            return redirect()->route('organizer.dashboard');
-        case 'participant':
-            return redirect()->route('participant.dashboard');
-        case 'admin':
-            return redirect()->route('admin.dashboard');
-        default:
-            return redirect()->route('participant.dashboard');
-    }
-})->name('dashboard.redirect')->middleware(['auth']);
-
-// Routes dans web.php ou api.php
-// Route::middleware('auth')->group(function () {
-//     Route::get('/check-role', [CheckRoleController::class, 'checkUserRole']);
-//     Route::post('/has-role', [CheckRoleController::class, 'hasRole']);
-//     Route::post('/check-event-permissions', [CheckRoleController::class, 'checkEventPermissions']);
-//     Route::post('/can-perform-action', [CheckRoleController::class, 'canPerformAction']);
-// Route::get('/roles', [CheckRoleController::class, 'index']);
-
-//     Route::get('/users-by-role', [CheckRoleController::class, 'getUsersByRole']);
-// });
-// Alternative pour les routes web (si vous utilisez des sessions)
-Route::prefix('dashboard')->middleware(['web', 'auth'])->group(function () {
-
-    // Routes pour tous les utilisateurs authentifiés
-    Route::get('/check-role', [CheckRoleController::class, 'checkUserRole'])->name('check.role');
-    Route::post('/has-role', [CheckRoleController::class, 'hasRole'])->name('has.role');
-
-    // Routes pour organisateurs et admins
-    Route::middleware( ['role:organizer,admin'])->group(function () {
-        Route::post('/event-permissions', [CheckRoleController::class, 'checkEventPermissions'])->name('event.permissions');
+    // Routes de création d'événements
+    Route::middleware('event.permission:create')->group(function () {
+        Route::get('/events/create', [EventController::class, 'create'])->name('events.create');
+        Route::post('/events', [EventController::class, 'store'])->name('events.store');
     });
 
-    // Routes admin uniquement
-    Route::middleware(['role:admin'])->group(function () {
-        Route::get('/users-by-role', [CheckRoleController::class, 'getUsersByRole'])->name('users.by.role');
+    // Routes avec permissions spécifiques par événement
+    Route::middleware('event.permission:view')->group(function () {
+        Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
+    });
+
+    Route::middleware('event.permission:manage')->group(function () {
+        Route::get('/events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
+        Route::put('/events/{event}', [EventController::class, 'update'])->name('events.update');
+        Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
+    });
+
+    // Routes spécifiques pour les événements avec permissions
+    Route::prefix('events/{event}')->name('events.')->group(function () {
+        // Participants - Permission de visualisation
+        Route::middleware('event.permission:view')->group(function () {
+            Route::get('/participants', [ParticipantController::class, 'index'])->name('participants');
+            Route::get('/participants/index', [ParticipantController::class, 'index'])->name('participants.index');
+            Route::get('/participants/count', [ParticipantController::class, 'count'])->name('participants.count');
+        });
+
+        Route::middleware('event.permission:manage')->group(function () {
+            Route::get('/participants/export', [ParticipantController::class, 'export'])->name('participants.export');
+        });
+
+        // Gestion des billets - Permission tickets
+        Route::middleware('event.permission:tickets')->group(function () {
+            Route::get('/tickets', [TicketController::class, 'manage'])->name('tickets');
+            Route::get('/tickets/manage', [TicketController::class, 'manage'])->name('tickets.manage');
+            Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
+            Route::put('/tickets/{ticket}', [TicketController::class, 'update'])->name('tickets.update');
+            Route::delete('/tickets/{ticket}', [TicketController::class, 'destroy'])->name('tickets.destroy');
+        });
+
+        // Statistiques par événement - Permission analytics
+        Route::middleware('event.permission:analytics')->group(function () {
+            Route::get('/statistics', [StatisticController::class, 'eventStats'])->name('statistics');
+            Route::get('/statistics/index', [StatisticController::class, 'eventStats'])->name('statistics.index');
+            Route::get('/stats', [EventController::class, 'realTimeStats'])->name('stats');
+        });
+
+        // Livestreaming - Permission manage
+        Route::middleware('event.permission:manage')->group(function () {
+            Route::post('/livestreaming/start', [LivestreamingController::class, 'start'])->name('livestreaming.start');
+            Route::post('/livestreaming/stop', [LivestreamingController::class, 'stop'])->name('livestreaming.stop');
+        });
+    });
+
+    // Gestion globale des billets
+    Route::prefix('tickets')->name('tickets.')->group(function () {
+        Route::get('/manage', [TicketController::class, 'manageAll'])->name('manage');
+        Route::get('/manage/index', [TicketController::class, 'manageAll'])->name('manage.index');
+    });
+
+    // ===== STATISTIQUES GÉNÉRALES =====
+    Route::prefix('statistics')->name('statistics.')->group(function () {
+        Route::get('/', [StatisticController::class, 'index'])->name('index');
+        Route::get('/index', [StatisticController::class, 'index'])->name('index.explicit');
+        Route::get('/export', [StatisticController::class, 'export'])->name('export');
+    });
+
+    // ===== MESSAGES =====
+    Route::prefix('messages')->name('messages.')->group(function () {
+        Route::get('/', [MessageController::class, 'index'])->name('index');
+        Route::get('/index', [MessageController::class, 'index'])->name('index.explicit');
+        Route::get('/create', [MessageController::class, 'create'])->name('create');
+        Route::post('/', [MessageController::class, 'store'])->name('store');
+        Route::get('/{message}', [MessageController::class, 'show'])->name('show');
+        Route::delete('/{message}', [MessageController::class, 'destroy'])->name('destroy');
+        Route::post('/mark-read', [MessageController::class, 'markAsRead'])->name('mark-read');
+    });
+
+    // ===== LIVESTREAMING =====
+    Route::prefix('livestreaming')->name('livestreaming.')->group(function () {
+        Route::get('/', [LivestreamingController::class, 'index'])->name('index');
+        Route::get('/index', [LivestreamingController::class, 'index'])->name('index.explicit');
+        Route::get('/settings', [LivestreamingController::class, 'settings'])->name('settings');
+    });
+
+    // ===== GESTION D'ÉQUIPE =====
+    Route::prefix('team')->name('team.')->group(function () {
+        Route::get('/', [TeamController::class, 'index'])->name('index');
+        Route::get('/index', [TeamController::class, 'index'])->name('index.explicit');
+        Route::get('/manage', [TeamController::class, 'manage'])->name('manage');
+        Route::post('/invite', [TeamController::class, 'invite'])->name('invite');
+        Route::delete('/{member}', [TeamController::class, 'remove'])->name('remove');
+        Route::put('/{member}/role', [TeamController::class, 'updateRole'])->name('update-role');
+    });
+
+    // ===== PARAMÈTRES =====
+    Route::prefix('settings')->name('settings.')->group(function () {
+        Route::get('/', [SettingController::class, 'index'])->name('index');
+        Route::get('/index', [SettingController::class, 'index'])->name('index.explicit');
+        Route::put('/profile', [SettingController::class, 'updateProfile'])->name('profile.update');
+        Route::put('/preferences', [SettingController::class, 'updatePreferences'])->name('preferences.update');
+        Route::put('/notifications', [SettingController::class, 'updateNotifications'])->name('notifications.update');
+    });
+
+    // ===== API ORGANISATEUR =====
+    Route::prefix('api')->name('api.')->group(function () {
+        Route::get('/events/search', [EventController::class, 'search'])->name('events.search');
+
+        // API avec permissions
+        Route::middleware('event.permission:analytics')->group(function () {
+            Route::get('/events/stats', [StatisticController::class, 'eventStatsApi'])->name('events.stats');
+            Route::get('/tickets/sales', [StatisticController::class, 'ticketSalesApi'])->name('tickets.sales');
+            Route::get('/participants/growth', [StatisticController::class, 'participantsGrowthApi'])->name('participants.growth');
+        });
+
+        Route::middleware('event.permission:tickets')->group(function () {
+            Route::post('/tickets/validate', [TicketController::class, 'validateTicketData'])->name('tickets.validate');
+        });
+
+        Route::middleware('event.permission:manage')->group(function () {
+            Route::post('/events/upload-image', [EventController::class, 'uploadImage'])->name('events.upload-image');
+        });
     });
 });
-// Routes pour les organisateurs
-// Routes pour l'organisateur
-Route::middleware(['auth'])->prefix('organizer')->name('organizer.')->group(function () {
-    // Dashboard
-    Route::get('/dashboard', [OrganizerController::class, 'dashboard'])->name('dashboard');
-    // Gestion des événements
-    Route::get('/events', [OrganizerController::class, 'events'])->name('events.index');
-    Route::get('/events/create', [OrganizerController::class, 'createEvent'])->name('events.create');
-    Route::post('/events', [OrganizerController::class, 'storeEvent'])->name('events.store');
-    Route::get('/events/{event}/edit', [OrganizerController::class, 'editEvent'])->name('events.edit');
-    Route::put('/events/{event}', [OrganizerController::class, 'updateEvent'])->name('events.update');
-    Route::delete('/events/{event}', [OrganizerController::class, 'destroyEvent'])->name('events.destroy');
-    // Participants et billets
-    Route::get('/events/{event}/participants', [OrganizerController::class, 'participants'])->name('events.participants');
-    Route::get('/events/{event}/tickets', [OrganizerController::class, 'manageTickets'])->name('events.tickets');
-    // Statistiques
-    Route::get('/statistics', [OrganizerController::class, 'statistics'])->name('statistics');
+
+// ===== ROUTES PUBLIQUES ORGANISATEUR =====
+Route::prefix('organizer')->name('organizer.')->group(function () {
+    Route::get('/{organizer}/profile', [OrganizerController::class, 'publicProfile'])->name('profile.public');
+    Route::get('/{organizer}/events', [OrganizerController::class, 'publicEvents'])->name('events.public');
 });
 
-// Routes pour les participants
-Route::prefix('participant')->name('participant.')->group(function () {
+// ===== ROUTES PARTICIPANT =====
+Route::prefix('participant')->middleware(['auth'])->name('participant.')->group(function () {
     Route::get('/dashboard', [ParticipantController::class, 'dashboard'])->name('dashboard');
+    Route::get('/profile', [ParticipantController::class, 'profile'])->name('profile');
     Route::get('/tickets', [ParticipantController::class, 'myTickets'])->name('tickets');
     Route::get('/orders', [ParticipantController::class, 'myOrders'])->name('orders');
     Route::get('/events', [ParticipantController::class, 'events'])->name('events');
 });
-    // Dashboard admin
-    Route::get('/admin/dashboard', function () {
-        return view('admin.dashboard');
-    })->middleware(['role:admin'])->name('admin.dashboard');
 
+// ===== ROUTES DE VÉRIFICATION DES RÔLES =====
+Route::prefix('dashboard')->middleware(['auth'])->name('dashboard.')->group(function () {
+    // Routes pour tous les utilisateurs authentifiés
+    Route::get('/check-role', [CheckRoleController::class, 'checkUserRole'])->name('check-role');
+    Route::post('/has-role', [CheckRoleController::class, 'hasRole'])->name('has-role');
 
-// Routes de réinitialisation de mot de passe
-Route::get('/forgot-password', [ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
-Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail'])->name('password.email');
-Route::get('/reset-password/{token}', [ResetPasswordController::class, 'showResetForm'])->name('password.reset');
-Route::post('/reset-password', [ResetPasswordController::class, 'reset'])->name('password.update');
+    // Routes pour organisateurs et admins
+    Route::middleware(['role:organizer|admin'])->group(function () {
+        Route::post('/event-permissions', [CheckRoleController::class, 'checkEventPermissions'])->name('event-permissions');
+    });
 
-// Routes de vérification d'email
-Route::get('/verify-email', [VerificationController::class, 'showForm'])->name('verification.form');
-Route::post('/verify-email', [VerificationController::class, 'verify'])->name('verification.verify');
-// Route::get('/email/verify', [VerificationController::class, 'show'])->name('verification.notice');
-// Route::get('/email/verify/{id}/{hash}', [VerificationController::class, 'verify'])->name('verification.verify');
-// Route::post('/email/resend', [VerificationController::class, 'resend'])->name('verification.send');
-
-
-Route::middleware(['auth'])->group(function () {
-    Route::get('/orders/{order}/items', [OrderItemController::class, 'index']);
-    Route::post('/order-items', [OrderItemController::class, 'store']);
-    Route::get('/order-items/{item}', [OrderItemController::class, 'show']);
-    Route::put('/order-items/{item}', [OrderItemController::class, 'update']);
-    Route::delete('/order-items/{item}', [OrderItemController::class, 'destroy']);
-    Route::post('/orders/{order}/items/confirm', [OrderItemController::class, 'confirmItems']);
-    Route::get('/orders/{order}/items/summary', [OrderItemController::class, 'summaryByEvent']);
-});
-Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])
-     ->middleware(['guest'])
-     ->name('password.email');
-
-// _____________________________________________________________________________
-
-// Routes pour les événements
-    Route::prefix('events')->group(function () {
-
-        // Liste des événements de l'organisateur
-Route::get('/organizer/events/index', [EventController::class, 'index'])
-      ->name('organizer.events.index');
-        // Créer un nouvel événement
-        Route::get('/create', [EventController::class, 'create'])->name('organizer.events.create');
-        Route::post('/create', [EventController::class, 'store'])->name('organizer.events.store');
-
-        // Modifier un événement
-        Route::get('/{event}/edit', [EventController::class, 'edit'])->name('organizer.events.edit');
-        Route::put('/{event}', [EventController::class, 'update'])->name('organizer.events.update');
-        Route::patch('/{event}', [EventController::class, 'update'])->name('organizer.events.patch');
-
-        // Supprimer un événement
-        Route::delete('/{event}', [EventController::class, 'destroy'])->name('organizer.events.destroy');
-
-        // Voir les détails d'un événement
-        Route::get('/{event}', [EventController::class, 'show'])->name('organizer.events.show');
-
-        // Gérer les participants d'un événement
-        Route::get('/participants', [EventController::class, 'participants'])->name('organizer.events.participants');
-        Route::get('/{event}/participants', [EventController::class, 'participants'])->name('organizer.events.participants');
-        Route::post('/{event}/participants/export', [EventController::class, 'exportParticipants'])->name('organizer.events.participants.export');
-        Route::delete('/{event}/participants/{participant}', [EventController::class, 'removeParticipant'])->name('organizer.events.participants.remove');
-
-        // Gérer les billets d'un événement
-        Route::get('/{event}/tickets', [TicketController::class, 'index'])->name('organizer.events.tickets');
-        Route::get('/{event}/tickets/create', [TicketController::class, 'create'])->name('organizer.events.tickets.create');
-        Route::post('/{event}/tickets', [TicketController::class, 'store'])->name('organizer.events.tickets.store');
-        Route::get('/{event}/tickets/{ticket}/edit', [TicketController::class, 'edit'])->name('organizer.events.tickets.edit');
-        Route::put('/{event}/tickets/{ticket}', [TicketController::class, 'update'])->name('organizer.events.tickets.update');
-        Route::delete('/{event}/tickets/{ticket}', [TicketController::class, 'destroy'])->name('organizer.events.tickets.destroy');
-
-        // Statistiques et rapports
-        Route::get('/{event}/statistics', [EventController::class, 'statistics'])->name('organizer.events.statistics');
-        Route::get('/{event}/sales-report', [EventController::class, 'salesReport'])->name('organizer.events.sales-report');
-
-        // Publier/Dépublier un événement
-        Route::patch('/{event}/publish', [EventController::class, 'publish'])->name('organizer.events.publish');
-        Route::patch('/{event}/unpublish', [EventController::class, 'unpublish'])->name('organizer.events.unpublish');
-
-        // Dupliquer un événement
-        Route::post('/{event}/duplicate', [EventController::class, 'duplicate'])->name('organizer.events.duplicate');
-
-
-    // Routes pour la gestion du profil organisateur
-    Route::get('/profile', [OrganizerController::class, 'profile'])->name('organizer.profile');
-    Route::put('/profile', [OrganizerController::class, 'updateProfile'])->name('organizer.profile.update');
-
-    // Routes pour les notifications
-    Route::get('/notifications', [OrganizerController::class, 'notifications'])->name('organizer.notifications');
-    Route::patch('/notifications/{notification}/read', [OrganizerController::class, 'markAsRead'])->name('organizer.notifications.read');
-
-    // Routes pour les paramètres
-    Route::get('/settings', [OrganizerController::class, 'settings'])->name('organizer.settings');
-    Route::put('/settings', [OrganizerController::class, 'updateSettings'])->name('organizer.settings.update');
+    // Routes admin uniquement
+    Route::middleware(['role:admin'])->group(function () {
+        Route::get('/users-by-role', [CheckRoleController::class, 'getUsersByRole'])->name('users-by-role');
+    });
 });
 
-// Routes AJAX pour les fonctionnalités dynamiques
-Route::prefix('api/organizer')->middleware(['auth', 'verified'])->group(function () {
+// ===== ROUTES AVEC PERMISSIONS SPÉCIALES =====
+Route::middleware(['auth', 'role:organizer|admin'])->group(function () {
+    Route::middleware('event.permission:delete')->group(function () {
+        Route::delete('/organizer/events/{event}/force-delete', [EventController::class, 'forceDelete'])
+            ->name('organizer.events.force-delete');
+    });
 
-    // Recherche d'événements
-    Route::get('/events/search', [EventController::class, 'search'])->name('api.organizer.events.search');
-
-    // Statistiques en temps réel
-    Route::get('/events/{event}/stats', [EventController::class, 'realTimeStats'])->name('api.organizer.events.stats');
-
-    // Validation des données de billets
-    Route::post('/tickets/validate', [TicketController::class, 'validateTicketData'])->name('api.organizer.tickets.validate');
-
-    // Upload d'images
-    Route::post('/events/upload-image', [EventController::class, 'uploadImage'])->name('api.organizer.events.upload-image');
-
-    // Participants en temps réel
-    Route::get('/events/{event}/participants/count', [EventController::class, 'participantsCount'])->name('organizer.events.participants.count');
+    Route::middleware('event.permission:manage')->group(function () {
+        Route::post('/organizer/events/{event}/restore', [EventController::class, 'restore'])
+            ->name('organizer.events.restore');
+    });
 });
 
-// Routes publiques pour les événements (sans authentification)
-Route::prefix('events')->group(function () {
-
-    // Page publique d'un événement
-    Route::get('/{event}', [PublicEventController::class, 'show'])->name('events.show');
-
-    // Inscription à un événement
-    Route::post('/{event}/register', [PublicEventController::class, 'register'])->name('events.register');
-
-    // Achat de billets
-    Route::get('/{event}/tickets', [PublicEventController::class, 'tickets'])->name('events.tickets');
-    Route::post('/{event}/tickets/purchase', [PublicEventController::class, 'purchaseTickets'])->name('events.tickets.purchase');
-
-    // Confirmation de paiement
-    Route::get('/{event}/payment/success', [PublicEventController::class, 'paymentSuccess'])->name('events.payment.success');
-    Route::get('/{event}/payment/cancel', [PublicEventController::class, 'paymentCancel'])->name('events.payment.cancel');
-});
-    Route::get('/organizer/tickets/manage', [OrganizerController::class, 'manageAllTickets'])
-        ->name('organizer.tickets.manage')
-        ->middleware(['auth']);
-
-// Middleware personnalisé pour vérifier si l'utilisateur est propriétaire de l'événement
+// ===== MIDDLEWARE DE PROTECTION DES ÉVÉNEMENTS =====
 Route::bind('event', function ($value) {
-    $event = App\Models\Event::findOrFail($value);
-
-    // Vérifier si l'utilisateur connecté est le propriétaire de l'événement
-    if (auth()->check() && $event->organizer_id !== auth()->id()) {
-        abort(403, 'Accès non autorisé à cet événement.');
-    }
-
-    return $event;
+    return App\Models\Event::findOrFail($value);
 });
 
-// ____________________________________________________________
-
-// Routes publiques
-Route::get('/', [PublicEventController::class, 'index'])->name('home');
-Route::get('/events', [PublicEventController::class, 'catalog'])->name('public.events.catalog');
-Route::get('/events/search', [PublicEventController::class, 'search'])->name('public.events.search');
-Route::get('/events/upcoming', [PublicEventController::class, 'upcoming'])->name('public.events.upcoming');
-Route::get('/events/city/{city}', [PublicEventController::class, 'byCity'])->name('public.events.by-city');
-Route::get('/events/category/{categorySlug}', [PublicEventController::class, 'byCategory'])->name('public.events.by-category');
-Route::get('/events/{id}', [PublicEventController::class, 'show'])->name('public.events.show');
-Route::get('/api/events/autocomplete', [PublicEventController::class, 'autocomplete'])->name('api.events.autocomplete');
-// Routes authentifiées
-Route::middleware('auth')->group(function () {
-    Route::post('/events/{eventId}/favorite', [PublicEventController::class, 'toggleFavorite'])->name('events.toggle-favorite');
+// ===== ROUTES DE FALLBACK =====
+Route::fallback(function () {
+    return response()->view('errors.404', [], 404);
 });
-// Routes pour les événements
-Route::get('/events', [EventController::class, 'index'])->name('organizer.events.index');
-Route::get('/events/popular', [EventController::class, 'popular'])->name('events.popular');
-Route::get('/events/trending', [EventController::class, 'trending'])->name('events.trending');
-Route::get('/events/search', [EventController::class, 'search'])->name('events.search');
-Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
-// Dans app/Http/Controllers/OrganizerController.php
-Route::get('/organizer/participants', [OrganizerController::class, 'participants'])->name('organizer.participants.index');
-Route::get('/organizer/statistics', [OrganizerController::class, 'statistics'])->name('organizer.statistics.index');
-Route::get('/organizer/messages', [OrganizerController::class, 'messages'])->name('organizer.messages.index');
-Route::get('/organizer/livestreaming', [OrganizerController::class, 'livestreaming'])->name('organizer.livestreaming.index');
-Route::get('/organizer/team', [OrganizerController::class, 'team'])->name('organizer.team.manage');
-Route::get('/organizer/settings', [OrganizerController::class, 'settings'])->name('organizer.settings.index');
-Route::get('/organizer/messages/create', [OrganizerController::class, 'create'])->name('organizer.messages.create');
-

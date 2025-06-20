@@ -12,7 +12,9 @@
         "laravel/sanctum": "^4.1",
         "laravel/socialite": "^5.21",
         "laravel/tinker": "^2.10.1",
+        "laravel/ui": "^4.6",
         "pusher/pusher-php-server": "*",
+        "spatie/laravel-permission": "^6.20",
         "symfony/http-client": "^7.3",
         "symfony/mailgun-mailer": "^7.3",
         "symfony/postmark-mailer": "^7.3"

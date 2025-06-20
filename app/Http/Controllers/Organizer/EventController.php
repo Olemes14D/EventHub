@@ -66,7 +66,7 @@ class EventController extends Controller
 
         // Gestion des tags
         if ($request->filled('tags')) {
-            $eventData['tags'] = json_encode(explode(',', $request->tags));
+            $eventData['tags'] = json_encode($request->tags);
         }
 
         $event = Event::create($eventData);

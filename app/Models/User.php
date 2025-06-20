@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -9,11 +10,12 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Laravel\Sanctum\HasApiTokens;
+use Spatie\Permission\Traits\HasRoles;
 
-
-class User extends Authenticatable
+class User extends Authenticatable 
 {
-    use HasFactory, Notifiable;
+    use HasRoles, HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
         'first_name',
@@ -21,8 +23,8 @@ class User extends Authenticatable
         'email',
         'phone',
         'date_of_birth',
-        'role',
-        'password_hash',  // ← Utiliser password_hash au lieu de password
+        'role', // Gardé pour compatibilité mais Spatie sera prioritaire
+        'password_hash',
         'bio',
         'profile_picture',
         'status',
@@ -41,54 +43,29 @@ class User extends Authenticatable
         'updated_at' => 'datetime',
     ];
 
-    // ← SOLUTION 1 : Mutateur pour password
+    // ========== GESTION DU MOT DE PASSE ==========
+
     public function setPasswordAttribute($value)
     {
         $this->attributes['password_hash'] = Hash::make($value);
     }
 
-    // ← SOLUTION 2 : Accessor pour l'authentification
     public function getPasswordAttribute()
     {
         return $this->password_hash;
     }
 
-    // ← SOLUTION 3 : Surcharger la méthode d'authentification
     public function getAuthPassword()
     {
         return $this->password_hash;
     }
 
-    // Relations basées sur votre structure
+    // ========== RELATIONS ==========
+
     public function organizedEvents()
     {
         return $this->hasMany(\App\Models\Event::class, 'organizer_id');
     }
-
-    // public function orders()
-    // {
-    //     return $this->hasMany(\App\Models\Order::class);
-    // }
-
-    // public function tickets()
-    // {
-    //     return $this->hasMany(\App\Models\Ticket::class);
-    // }
-
-    // public function sentMessages()
-    // {
-    //     return $this->hasMany(\App\Models\Message::class, 'sender_id');
-    // }
-
-    // public function receivedMessages()
-    // {
-    //     return $this->hasMany(\App\Models\Message::class, 'recipient_id');
-    // }
-
-    // public function notifications()
-    // {
-    //     return $this->hasMany(\App\Models\Notification::class);
-    // }
 
     public function loyaltyPoints()
     {
@@ -110,17 +87,31 @@ class User extends Authenticatable
         return $this->hasMany(\App\Models\SocialLogin::class);
     }
 
-    // public function eventTeams()
+    public function eventTeams(): HasMany
+    {
+        return $this->hasMany(EventTeam::class);
+    }
+
+    public function teamEvents(): BelongsToMany
+    {
+        return $this->belongsToMany(Event::class, 'event_team')
+                    ->withPivot(['role', 'permissions'])
+                    ->withTimestamps();
+    }
+
+    // Relations pour les autres modèles (décommentez si nécessaire)
+    // public function orders()
     // {
-    //     return $this->hasMany(\App\Models\EventTeam::class);
+    //     return $this->hasMany(\App\Models\Order::class);
     // }
 
-    // public function reports()
+    // public function tickets()
     // {
-    //     return $this->hasMany(\App\Models\Report::class, 'reporter_id');
+    //     return $this->hasMany(\App\Models\Ticket::class);
     // }
 
-    // Scopes utiles
+    // ========== SCOPES ==========
+
     public function scopeActive($query)
     {
         return $query->where('status', 'active');
@@ -136,211 +127,139 @@ class User extends Authenticatable
         return $query->where('role', $role);
     }
 
-    // Méthodes utiles
+    // Scopes Spatie
+    public function scopeOrganizers($query)
+    {
+        return $query->role('organizer');
+    }
+
+    public function scopeParticipants($query)
+    {
+        return $query->role('participant');
+    }
+
+    public function scopeAdmins($query)
+    {
+        return $query->role('admin');
+    }
+
+    // ========== ATTRIBUTS CALCULÉS ==========
+
     public function getFullNameAttribute()
     {
-        return $this->first_name . ' ' . $this->last_name;
+        return trim($this->first_name . ' ' . $this->last_name);
     }
 
-    public function isAdmin()
+    public function getAvatarAttribute(): string
     {
-        return $this->role === 'admin';
+        if ($this->profile_picture) {
+            return asset('storage/' . $this->profile_picture);
+        }
+
+        // Retourner un avatar par défaut ou utiliser Gravatar
+        return 'https://www.gravatar.com/avatar/' . md5(strtolower($this->email)) . '?d=mp&s=200';
     }
 
-    public function isOrganizer()
+    // ========== MÉTHODES DE RÔLE (SPATIE) ==========
+
+    public function isAdmin(): bool
     {
-        return $this->role === 'organizer';
+        return $this->hasRole('admin');
     }
 
-    public function isParticipant()
+    public function isOrganizer(): bool
     {
-        return $this->role === 'participant';
+        return $this->hasRole('organizer');
     }
 
-    public function isActive()
+    public function isParticipant(): bool
+    {
+        return $this->hasRole('participant');
+    }
+
+    // ========== MÉTHODES UTILITAIRES ==========
+
+    public function isActive(): bool
     {
         return $this->status === 'active';
     }
 
-    public function isVerified()
+    public function isVerified(): bool
     {
         return $this->email_verified;
     }
 
     /**
- * Événements organisés par l'utilisateur
- */
+     * Obtenir le tableau de bord approprié selon le rôle Spatie
+     */
+    public function getDashboardRoute(): string
+    {
+        if ($this->hasRole('admin')) {
+            return route('admin.dashboard');
+        } elseif ($this->hasRole('organizer')) {
+            return route('organizer.dashboard');
+        } elseif ($this->hasRole('participant')) {
+            return route('participant.dashboard');
+        }
 
-
-/**
- * Équipes d'événements auxquelles participe l'utilisateur
- */
-public function eventTeams(): HasMany
-{
-    return $this->hasMany(EventTeam::class);
-}
-
-/**
- * Événements où l'utilisateur est membre de l'équipe
- */
-public function teamEvents(): BelongsToMany
-{
-    return $this->belongsToMany(Event::class, 'event_team')
-                ->withPivot(['role', 'permissions'])
-                ->withTimestamps();
-}
-
-/**
- * Vérifier si l'utilisateur fait partie de l'équipe d'un événement
- */
-public function isTeamMemberOf(int $eventId): bool
-{
-    return $this->eventTeams()->where('event_id', $eventId)->exists();
-}
-
-/**
- * Obtenir le rôle de l'utilisateur dans un événement
- */
-public function getEventRole(int $eventId): ?string
-{
-    $teamMember = $this->eventTeams()->where('event_id', $eventId)->first();
-    return $teamMember ? $teamMember->role : null;
-}
-
-/**
- * Vérifier si l'utilisateur peut gérer un événement
- */
-public function canManageEvent(int $eventId): bool
-{
-    // Admin peut tout gérer
-    if ($this->role === 'admin') {
-        return true;
+        return route('home');
     }
 
-    // Propriétaire de l'événement
-    if ($this->organizedEvents()->where('id', $eventId)->exists()) {
-        return true;
+    // ========== GESTION DES ÉQUIPES ==========
+
+    public function isTeamMemberOf(int $eventId): bool
+    {
+        return $this->eventTeams()->where('event_id', $eventId)->exists();
     }
 
-    // Membre de l'équipe avec rôle organizer
-    $teamRole = $this->getEventRole($eventId);
-    return $teamRole === 'organizer';
-}
-
-//==============================================================================
-
-// Relations à ajouter dans le modèle Event (App\Models\Event)
-
-/**
- * Organisateur principal de l'événement
- */
-public function organizer(): BelongsTo
-{
-    return $this->belongsTo(User::class, 'organizer_id');
-}
-
-/**
- * Équipe de l'événement
- */
-public function team(): HasMany
-{
-    return $this->hasMany(EventTeam::class);
-}
-
-/**
- * Membres de l'équipe
- */
-public function teamMembers(): BelongsToMany
-{
-    return $this->belongsToMany(User::class, 'event_team')
-                ->withPivot(['role', 'permissions'])
-                ->withTimestamps();
-}
-
-/**
- * Organisateurs de l'équipe
- */
-public function teamOrganizers(): BelongsToMany
-{
-    return $this->belongsToMany(User::class, 'event_team')
-                ->wherePivot('role', 'organizer')
-                ->withPivot(['permissions'])
-                ->withTimestamps();
-}
-
-/**
- * Modérateurs de l'équipe
- */
-public function teamModerators(): BelongsToMany
-{
-    return $this->belongsToMany(User::class, 'event_team')
-                ->wherePivot('role', 'moderator')
-                ->withPivot(['permissions'])
-                ->withTimestamps();
-}
-
-/**
- * Assistants de l'équipe
- */
-public function teamAssistants(): BelongsToMany
-{
-    return $this->belongsToMany(User::class, 'event_team')
-                ->wherePivot('role', 'assistant')
-                ->withPivot(['permissions'])
-                ->withTimestamps();
-}
-
-/**
- * Ajouter un membre à l'équipe
- */
-public function addTeamMember(int $userId, string $role, array $permissions = []): EventTeam
-{
-    $permissions = $permissions ?: EventTeam::getDefaultPermissions($role);
-
-    return $this->team()->create([
-        'user_id' => $userId,
-        'role' => $role,
-        'permissions' => $permissions
-    ]);
-}
-
-/**
- * Retirer un membre de l'équipe
- */
-public function removeTeamMember(int $userId): bool
-{
-    return $this->team()->where('user_id', $userId)->delete() > 0;
-}
-
-/**
- * Vérifier si un utilisateur fait partie de l'équipe
- */
-public function hasTeamMember(int $userId): bool
-{
-    return $this->team()->where('user_id', $userId)->exists();
-}
-
-/**
- * Obtenir le rôle d'un utilisateur dans l'équipe
- */
-public function getUserTeamRole(int $userId): ?string
-{
-    $teamMember = $this->team()->where('user_id', $userId)->first();
-    return $teamMember ? $teamMember->role : null;
-}
-
-/**
- * Vérifier si un utilisateur peut gérer cet événement
- */
-public function canBeManageBy(int $userId): bool
-{
-    // Propriétaire de l'événement
-    if ($this->organizer_id === $userId) {
-        return true;
+    public function getEventRole(int $eventId): ?string
+    {
+        $teamMember = $this->eventTeams()->where('event_id', $eventId)->first();
+        return $teamMember ? $teamMember->role : null;
     }
 
-    // Membre de l'équipe avec rôle organizer
-    $teamRole = $this->getUserTeamRole($userId);
-    return $teamRole === 'organizer';
-}
+    public function canManageEvent($event): bool
+    {
+        $eventId = is_object($event) ? $event->id : $event;
+
+        // Admin peut tout gérer
+        if ($this->hasRole('admin')) {
+            return true;
+        }
+
+        // Propriétaire de l'événement
+        if ($this->organizedEvents()->where('id', $eventId)->exists()) {
+            return true;
+        }
+
+        // Membre de l'équipe avec rôle organizer
+        $teamRole = $this->getEventRole($eventId);
+        return $teamRole === 'organizer';
+    }
+
+    // ========== ÉVÉNEMENTS DU MODÈLE ==========
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        // Assigner automatiquement le rôle 'participant' lors de la création
+        static::created(function ($user) {
+            if (!$user->hasAnyRole(['admin', 'organizer', 'participant'])) {
+                $user->assignRole('participant');
+            }
+        });
+
+        // Synchroniser le champ role avec Spatie lors de l'assignation de rôle
+        static::updating(function ($user) {
+            // Si le rôle Spatie change, mettre à jour le champ role pour compatibilité
+            if ($user->hasRole('admin')) {
+                $user->role = 'admin';
+            } elseif ($user->hasRole('organizer')) {
+                $user->role = 'organizer';
+            } elseif ($user->hasRole('participant')) {
+                $user->role = 'participant';
+            }
+        });
+    }
 }

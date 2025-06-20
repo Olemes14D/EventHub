@@ -531,7 +531,7 @@
         </div>
 
         {{-- L'action du formulaire pointe vers la route 'store' --}}
-        <form class="form-container" id="eventForm" action="{{ route('organizer.events.store') }}" method="POST" enctype="multipart/form-data">
+        <form class="form-container" id="eventForm" action="{{ route('organizer.events.index') }}" method="POST" enctype="multipart/form-data">
             @csrf
 
             <div class="form-step active" data-step="1">
@@ -563,19 +563,33 @@
                         </div>
 
                         <div class="form-group">
-                            <label for="category_id">Catégorie *</label>
-                            <select id="category_id" name="category_id" required>
+                            <label for="category_id_v2">Catégorie *</label>
+                            <select id="category_id_v2" name="category_id" required>
                                 <option value="">Sélectionner une catégorie</option>
-                                @foreach($categories as $category)
-                                    <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
-                                        {{ $category->name }}
-                                    </option>
+
+                                @foreach($categories->whereNull('parent_id') as $parentCategory)
+                                    <optgroup label="{{ $parentCategory->name }}">
+                                        <!-- Option pour la catégorie principale -->
+                                        <option value="{{ $parentCategory->id }}"
+                                                {{ old('category_id') == $parentCategory->id ? 'selected' : '' }}>
+                                            Général - {{ $parentCategory->name }}
+                                        </option>
+
+                                        <!-- Sous-catégories -->
+                                        @foreach($parentCategory->children as $subCategory)
+                                            <option value="{{ $subCategory->id }}"
+                                                    {{ old('category_id') == $subCategory->id ? 'selected' : '' }}>
+                                                {{ $subCategory->name }}
+                                            </option>
+                                        @endforeach
+                                    </optgroup>
                                 @endforeach
                             </select>
                             @error('category_id')
                                 <span class="error">{{ $message }}</span>
                             @enderror
                         </div>
+
                     </div>
                 </div>
             </div>

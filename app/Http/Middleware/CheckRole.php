@@ -5,29 +5,27 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
 
 class CheckRole
 {
     /**
      * Handle an incoming request.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure(\Illuminate\Http\Request): (\Illuminate\Http\Response|\Illuminate\Http\RedirectResponse)  $next
-     * @param  string  ...$roles
-     * @return \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
+     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      */
-    public function handle(Request $request, Closure $next, ...$roles)
+    public function handle(Request $request, Closure $next, string $role): Response
     {
-        // Vérifier si l'utilisateur est connecté
+        // Check if user is authenticated
         if (!Auth::check()) {
             return redirect()->route('login')->with('error', 'Vous devez être connecté pour accéder à cette page.');
         }
 
         $user = Auth::user();
 
-        // Vérifier si l'utilisateur a un des rôles requis
-        if (!in_array($user->role, $roles)) {
-            abort(403, 'Accès non autorisé. Rôle(s) requis: ' . implode(', ', $roles));
+        // Check if user has the required role
+        if ($user->role !== $role) {
+            abort(403, 'Accès non autorisé. Vous n\'avez pas les permissions nécessaires.');
         }
 
         return $next($request);

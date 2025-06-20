@@ -339,55 +339,55 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="{{ route('organizer.events.create') }}" class="nav-link {{ Request::routeIs('organizer.events.create') ? 'active' : '' }}">
+                    <a href="/organizer/events/create" class="nav-link {{ Request::routeIs('organizer.events.create') ? 'active' : '' }}">
                         <i class="fas fa-calendar-plus"></i>
                         <span>Créer Événement</span>
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="{{ route('organizer.events.index') }}" class="nav-link {{ Request::routeIs('organizer.events.index') ? 'active' : '' }}">
+                    <a href="/organizer/events/index" class="nav-link {{ Request::routeIs('organizer.events.index') ? 'active' : '' }}">
                         <i class="fas fa-calendar"></i>
                         <span>Mes Événements</span>
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="{{ route('organizer.tickets.manage') }}" class="nav-link {{ Request::routeIs('organizer.tickets.manage') ? 'active' : '' }}">
+                    <a href="/organizer/tickets/manage" class="nav-link {{ Request::routeIs('organizer.tickets.manage') ? 'active' : '' }}">
                         <i class="fas fa-ticket-alt"></i>
                         <span>Gestion Billets</span>
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="{{ route('organizer.participants.index') }}" class="nav-link {{ Request::routeIs('organizer.participants.index') ? 'active' : '' }}">
+                    <a href="/organizer/participants/index" class="nav-link {{ Request::routeIs('organizer.participants.index') ? 'active' : '' }}">
                         <i class="fas fa-users"></i>
                         <span>Participants</span>
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="{{ route('organizer.statistics.index') }}" class="nav-link {{ Request::routeIs('organizer.statistics.index') ? 'active' : '' }}">
+                    <a href="/organizer/statistics/index" class="nav-link {{ Request::routeIs('organizer.statistics.index') ? 'active' : '' }}">
                         <i class="fas fa-chart-bar"></i>
                         <span>Statistiques</span>
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="{{ route('organizer.messages.index') }}" class="nav-link {{ Request::routeIs('organizer.messages.index') ? 'active' : '' }}">
+                    <a href="/organizer/messages/index" class="nav-link {{ Request::routeIs('organizer.messages.index') ? 'active' : '' }}">
                         <i class="fas fa-envelope"></i>
                         <span>Messages</span>
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="{{ route('organizer.livestreaming.index') }}" class="nav-link {{ Request::routeIs('organizer.livestreaming.index') ? 'active' : '' }}">
+                    <a href="/organizer/livestreaming/index" class="nav-link {{ Request::routeIs('organizer.livestreaming.index') ? 'active' : '' }}">
                         <i class="fas fa-video"></i>
                         <span>Livestreaming</span>
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="{{ route('organizer.team.manage') }}" class="nav-link {{ Request::routeIs('organizer.team.manage') ? 'active' : '' }}">
+                    <a href="/organizer/team/manage" class="nav-link {{ Request::routeIs('organizer.team.manage') ? 'active' : '' }}">
                         <i class="fas fa-user-friends"></i>
                         <span>Équipe</span>
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="{{ route('organizer.settings.index') }}" class="nav-link {{ Request::routeIs('organizer.settings.index') ? 'active' : '' }}">
+                    <a href="/organizer/settings/index" class="nav-link {{ Request::routeIs('organizer.settings.index') ? 'active' : '' }}">
                         <i class="fas fa-cogs"></i>
                         <span>Paramètres</span>
                     </a>

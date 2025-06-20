@@ -99,7 +99,12 @@
 
         /* Hero Section */
         .hero {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Poppins', sans-serif;
+            background-image: url('/images/event1.jpg'); /* Assurez-vous que le chemin est correct */
+            background-size: cover; /* Permet à l'image de couvrir toute la zone */
+            background-position: center; /* Centre l'image */
+            background-repeat: no-repeat; /* Empêche l'image de se répéter */
+            background-attachment: fixed; /* Rend l'arrière-plan fixe lors du défilement */
             color: white;
             padding: 4rem 0;
             text-align: center;
@@ -557,7 +562,7 @@
         <div class="nav-container">
             <div class="logo">
                 <i class="fas fa-calendar-alt"></i>
-                EventHub
+                EventWorld
             </div>
             <nav>
                 <ul class="nav-menu">
@@ -741,57 +746,66 @@
             </div>
 
             <div class="events-grid" id="eventsGrid">
-                @forelse($events ?? [] as $event)
-                    <div class="event-card"
-                        data-category="{{ $event->category->slug ?? '' }}"
-                        data-location="{{ strtolower($event->venue_city ?? '') }}"
-                        data-price="{{ $event->ticketTypes->min('price') ?? 0 }}">
-                        <div class="event-image">
-                            @if($event->cover_image)
-                                <img src="{{ asset('storage/' . $event->cover_image) }}" alt="{{ $event->title }}">
-                            @else
-                                <img src="{{ asset('images/default-event.jpg') }}" alt="{{ $event->title }}">
-                            @endif
-                            <button class="favorite-btn" onclick="toggleFavorite(this, {{ $event->id }})">
-                                <i class="far fa-heart"></i>
-                            </button>
+            @forelse($events ?? [] as $event)
+                <div class="event-card"
+                    data-category="{{ $event->category?->slug ?? '' }}"
+                    data-location="{{ strtolower($event->venue_city ?? '') }}"
+                    data-price="{{ optional($event->ticketTypes)->min('price') ?? 0 }}">
+
+                    <div class="event-image">
+                        @if($event->cover_image)
+                            <img src="{{ asset('storage/' . $event->cover_image) }}" alt="{{ $event->title }}">
+                        @else
+                            <img src="{{ asset('images/default-event.jpg') }}" alt="{{ $event->title }}">
+                        @endif
+                        <button class="favorite-btn" onclick="toggleFavorite(this, {{ $event->id }})">
+                            <i class="far fa-heart"></i>
+                        </button>
+                    </div>
+
+                    <div class="event-info">
+                        <span class="event-category">{{ $event->category?->name ?? 'Non catégorisé' }}</span>
+                        <h3 class="event-title">{{ $event->title }}</h3>
+
+                        <div class="card-location">
+                            <i class="fas fa-map-marker-alt"></i>
+                            {{ $event->venue_city ?? 'Non spécifié' }}
+                            @if($event->venue_country), {{ $event->venue_country }}@endif
                         </div>
-                        <div class="event-info">
-                            <span class="event-category">{{ $event->category->name ?? 'Non catégorisé' }}</span>
-                            <h3 class="event-title">{{ $event->title }}</h3>
-                            <div class="card-location">
-                                <i class="fas fa-map-marker-alt"></i>
-                                {{ $event->venue_city ?? 'Non spécifié' }}@if($event->venue_country), {{ $event->venue_country }}@endif
-                            </div>
-                            <div class="card-date">
-                                <i class="fas fa-calendar"></i>
-                                {{ \Carbon\Carbon::parse($event->start_date)->format('d M Y - H:i') }}
-                            </div>
-                            <div class="event-meta">
-                                @php
-                                    $minPrice = $event->ticketTypes->min('price');
-                                    $ticketCount = $event->tickets->count();
-                                @endphp
-                                <span class="event-price">
-                                    @if($minPrice > 0)
-                                        {{ number_format($minPrice, 0, ',', ' ') }}€
-                                    @else
-                                        Gratuit
-                                    @endif
-                                </span>
-                                <span class="participants-count">
-                                    <i class="fas fa-users"></i>
-                                    {{ $ticketCount }} participant{{ $ticketCount > 1 ? 's' : '' }}
-                                </span>
-                            </div>
+
+                        <div class="card-date">
+                            <i class="fas fa-calendar"></i>
+                            {{ \Carbon\Carbon::parse($event->start_date)->format('d M Y - H:i') }}
+                        </div>
+
+                        <div class="event-meta">
+                            @php
+                                $minPrice = optional($event->ticketTypes)->min('price') ?? 0;
+                                $ticketCount = optional($event->tickets)->count() ?? 0;
+                            @endphp
+
+                            <span class="event-price">
+                                @if($minPrice > 0)
+                                    {{ number_format($minPrice, 0, ',', ' ') }}€
+                                @else
+                                    Gratuit
+                                @endif
+                            </span>
+
+                            <span class="participants-count">
+                                <i class="fas fa-users"></i>
+                                {{ $ticketCount }} participant{{ $ticketCount > 1 ? 's' : '' }}
+                            </span>
                         </div>
                     </div>
-                @empty
-                    <div class="no-events">
-                        <p>Aucun événement trouvé pour le moment.</p>
-                    </div>
-                @endforelse
-            </div>
+                </div>
+            @empty
+                <div class="no-events">
+                    <p>Aucun événement trouvé pour le moment.</p>
+                </div>
+            @endforelse
+        </div>
+
 
             <div style="text-align: center; margin-top: 3rem;">
                 <button class="btn btn-primary" onclick="loadMoreEvents()">

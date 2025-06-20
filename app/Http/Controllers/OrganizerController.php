@@ -20,7 +20,119 @@ class OrganizerController extends Controller
     {
         // $this->middleware(['auth', 'role:organizer']);
     }
+    public function index(Request $request)
+    {
+        $user = Auth::user();
 
+        $query = Event::with(['category', 'organizer', 'ticketTypes']);
+
+        // Filtrer selon le rôle et les permissions
+        if ($user && $user->hasRole('admin')) {
+            // Admin voit tout
+        } elseif ($user && $user->hasRole('organizer')) {
+            // Organisateurs voient leurs événements + publics + ceux de leur équipe
+            $query->where(function ($q) use ($user) {
+                $q->where('organizer_id', $user->id)
+                  ->orWhere('visibility', 'public')
+                  ->orWhereHas('team', function ($teamQuery) use ($user) {
+                      $teamQuery->where('user_id', $user->id);
+                  });
+            });
+        } else {
+            // Visiteurs et participants voient seulement les publics et publiés
+            $query->published()->public()->upcoming();
+        }
+
+        // Filtres existants
+        if ($request->filled('search')) {
+            $query->where(function ($q) use ($request) {
+                $q->where('title', 'like', '%' . $request->search . '%')
+                  ->orWhere('description', 'like', '%' . $request->search . '%')
+                  ->orWhere('venue_name', 'like', '%' . $request->search . '%')
+                  ->orWhere('venue_city', 'like', '%' . $request->search . '%');
+            });
+        }
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
+        if ($request->filled('venue_city')) {
+            $query->where('venue_city', $request->venue_city);
+        }
+
+        if ($request->filled('venue_type')) {
+            $query->where('venue_type', $request->venue_type);
+        }
+
+        if ($request->filled('start_date')) {
+            $query->whereDate('start_date', '>=', $request->start_date);
+        }
+
+        if ($request->filled('end_date')) {
+            $query->whereDate('end_date', '<=', $request->end_date);
+        }
+
+        if ($request->filled('price_range')) {
+            $this->applyPriceFilter($query, $request->price_range);
+        }
+
+        if ($request->boolean('available_only')) {
+            $query->whereHas('ticketTypes', function ($q) {
+                $q->where('quantity_available', '>', 'quantity_sold')
+                  ->where('status', 'active');
+            });
+        }
+
+        // Tri
+        $this->applySorting($query, $request->get('sort', 'start_date_asc'));
+
+        // Événements en vedette en premier
+        $query->orderBy('featured', 'desc');
+
+        $events = $query->paginate(12);
+
+        // Pour AJAX
+        if ($request->wantsJson()) {
+            return response()->json([
+                'events' => $events->items(),
+                'total' => $events->total(),
+                'current_page' => $events->currentPage(),
+                'last_page' => $events->lastPage()
+            ]);
+        }
+
+        $categories = Category::all();
+        $cities = Event::distinct()->pluck('venue_city')->filter();
+
+        return view('organizer.events.index', compact('events', 'categories', 'cities'));
+    }
+
+    /**
+     * Show event details
+     */
+    public function show(Event $event)
+    {
+        // Vérification personnalisée de la visibilité
+        $this->authorizeEventAction('view', $event);
+
+        $event->load(['category', 'organizer', 'ticketTypes', 'team.user']);
+
+        // Enregistrer la vue
+        $this->recordView($event);
+
+        // Événements similaires
+        $similarEvents = Event::published()
+            ->public()
+            ->upcoming()
+            ->where('category_id', $event->category_id)
+            ->where('id', '!=', $event->id)
+            ->withCount('views')
+            ->limit(4)
+            ->get();
+
+        return view('organizer.events.show', compact('event', 'similarEvents'));
+    }
     /**
      * Méthode helper pour calculer les statistiques communes
      */
@@ -693,4 +805,9 @@ class OrganizerController extends Controller
 
         return view('organizer.events.tickets', $data);
     }
+
+    protected function applySorting($query, $sortBy = 'created_at', $direction = 'desc')
+{
+    return $query->orderBy($sortBy, $direction);
+}
 }

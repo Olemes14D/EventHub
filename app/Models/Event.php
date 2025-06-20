@@ -5,11 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\DB;
 
 /**
- *
- *
  * @property int $id
  * @property int $organizer_id
  * @property string $title
@@ -125,45 +126,43 @@ class Event extends Model
     protected $casts = [
         'start_date' => 'datetime',
         'end_date' => 'datetime',
-        'registration_deadline' => 'datetime',
+        'registration_deadline' => 'datetime', // ERREUR CORRIGÉE: était dupliqué
         'recurrence_pattern' => 'array',
         'gallery' => 'array',
         'tags' => 'array',
         'is_recurring' => 'boolean',
         'featured' => 'boolean',
-        'registration_deadline' => 'datetime',
-        'recurrence_pattern' => 'array',
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',
     ];
 
     // Relations
-    public function organizer()
+    public function organizer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'organizer_id');
     }
 
-    public function category()
+    public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }
 
-    public function ticketTypes()
+    public function ticketTypes(): HasMany
     {
         return $this->hasMany(TicketType::class);
     }
 
-    public function favorites()
+    public function favorites(): HasMany
     {
         return $this->hasMany(EventFavorite::class);
     }
 
-    public function favoritedBy()
+    public function favoritedBy(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'event_favorites');
     }
 
-    public function tickets()
+    public function tickets(): HasMany
     {
         return $this->hasMany(Ticket::class);
     }
@@ -171,7 +170,7 @@ class Event extends Model
     /**
      * Relation avec les commandes
      */
-    public function orders()
+    public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
     }
@@ -179,28 +178,40 @@ class Event extends Model
     /**
      * Relation avec les vues d'événements
      */
-    public function eventViews()
+    public function eventViews(): HasMany
     {
         return $this->hasMany(EventView::class);
     }
 
+    /**
+     * Relation avec l'équipe d'événement
+     */
+    public function eventTeam(): HasMany
+    {
+        return $this->hasMany(EventTeam::class);
+    }
+    public function team()
+{
+    return $this->belongsToMany(User::class, 'event_user')->withPivot('role')->withTimestamps();
+}
+
     // Scopes
-    public function scopePublished(Builder $query)
+    public function scopePublished(Builder $query): Builder
     {
         return $query->where('status', 'published');
     }
 
-    public function scopePublic(Builder $query)
+    public function scopePublic(Builder $query): Builder
     {
         return $query->where('visibility', 'public');
     }
 
-    public function scopeFeatured(Builder $query)
+    public function scopeFeatured(Builder $query): Builder
     {
         return $query->where('featured', true);
     }
 
-    public function scopeUpcoming(Builder $query)
+    public function scopeUpcoming(Builder $query): Builder
     {
         return $query->where('start_date', '>=', now());
     }
@@ -208,7 +219,7 @@ class Event extends Model
     /**
      * Scope pour les événements populaires (les plus vus)
      */
-    public function scopePopular(Builder $query, $limit = 8)
+    public function scopePopular(Builder $query, int $limit = 8): Builder
     {
         return $query->select('events.*')
             ->withCount('eventViews')
@@ -222,29 +233,72 @@ class Event extends Model
     // Accessors
     public function getMinPriceAttribute()
     {
-        return $this->ticketTypes()->min('price') ?? 0;
+        $minPrice = $this->ticketTypes()->where('status', 'active')->min('price');
+        return $minPrice ?? 0;
     }
 
     public function getMaxPriceAttribute()
     {
-        return $this->ticketTypes()->max('price') ?? 0;
+        $maxPrice = $this->ticketTypes()->where('status', 'active')->max('price');
+        return $maxPrice ?? 0;
     }
 
-    public function getAvailableTicketsAttribute()
+    public function getAvailableTicketsAttribute(): int
     {
-        return $this->ticketTypes()->sum('quantity_available') - $this->ticketTypes()->sum('quantity_sold');
+        return $this->ticketTypes()
+            ->where('status', 'active')
+            ->get()
+            ->sum(function($ticketType) {
+                return $ticketType->quantity_available - $ticketType->quantity_sold;
+            });
     }
 
-    public function getIsFavoritedAttribute()
+    public function getIsFavoritedAttribute(): bool
     {
-        /** @var \Illuminate\Contracts\Auth\Guard $auth */
-        $auth = auth();
-
-        if (!$auth->check()) {
+        if (!auth()->check()) {
             return false;
         }
 
-        return $this->favorites()->where('user_id', $auth->id())->exists();
+        return $this->favorites()
+            ->where('user_id', auth()->id())
+            ->exists();
+    }
+
+    /**
+     * Vérifier si l'événement est complet
+     */
+    public function getIsFullAttribute(): bool
+    {
+        if (!$this->max_capacity) {
+            return false;
+        }
+
+        $totalSold = $this->ticketTypes()->sum('quantity_sold');
+        return $totalSold >= $this->max_capacity;
+    }
+
+    /**
+     * Obtenir le statut de l'événement
+     */
+    public function getEventStatusAttribute(): string
+    {
+        if ($this->status === 'cancelled') {
+            return 'cancelled';
+        }
+
+        if ($this->end_date < now()) {
+            return 'completed';
+        }
+
+        if ($this->start_date <= now() && $this->end_date >= now()) {
+            return 'ongoing';
+        }
+
+        if ($this->start_date > now()) {
+            return 'upcoming';
+        }
+
+        return 'unknown';
     }
 
     // Méthodes statiques pour les événements populaires
@@ -252,7 +306,7 @@ class Event extends Model
     /**
      * Méthode statique pour récupérer les événements les plus populaires
      */
-    public static function getMostPopular($limit = 8)
+    public static function getMostPopular(int $limit = 8)
     {
         return static::select('events.*')
             ->withCount('eventViews')
@@ -268,18 +322,42 @@ class Event extends Model
      * Méthode alternative avec sous-requête pour éviter le problème GROUP BY
      * SOLUTION RECOMMANDÉE pour résoudre l'erreur SQL
      */
-    public static function getPopularEvents($limit = 8)
+    public static function getPopularEvents(int $limit = 8)
     {
-        // Récupérer les IDs des événements les plus vus
-        $popularEventIds = DB::table('event_views')
-            ->select('event_id', DB::raw('COUNT(*) as views_count'))
-            ->groupBy('event_id')
-            ->orderBy('views_count', 'desc')
-            ->limit($limit)
-            ->pluck('event_id');
+        try {
+            // Récupérer les IDs des événements les plus vus
+            $popularEventIds = DB::table('event_views')
+                ->select('event_id', DB::raw('COUNT(*) as views_count'))
+                ->groupBy('event_id')
+                ->orderBy('views_count', 'desc')
+                ->limit($limit * 2) // Prendre plus d'IDs pour filtrer ensuite
+                ->pluck('event_id');
 
-        if ($popularEventIds->isEmpty()) {
-            // Si aucune vue n'existe, retourner les événements récents
+            if ($popularEventIds->isEmpty()) {
+                // Si aucune vue n'existe, retourner les événements récents
+                return static::where('status', 'published')
+                    ->where('visibility', 'public')
+                    ->where('start_date', '>', now())
+                    ->with(['category', 'organizer', 'ticketTypes'])
+                    ->latest('created_at')
+                    ->limit($limit)
+                    ->get();
+            }
+
+            // Récupérer les événements complets avec leurs relations
+            return static::whereIn('id', $popularEventIds)
+                ->where('status', 'published')
+                ->where('visibility', 'public')
+                ->where('start_date', '>', now())
+                ->with(['category', 'organizer', 'ticketTypes'])
+                ->withCount('eventViews')
+                ->get()
+                ->sortByDesc('event_views_count')
+                ->take($limit)
+                ->values(); // ERREUR CORRIGÉE: ajout de values() pour réindexer la collection
+
+        } catch (\Exception $e) {
+            // En cas d'erreur, retourner les événements récents
             return static::where('status', 'published')
                 ->where('visibility', 'public')
                 ->where('start_date', '>', now())
@@ -288,44 +366,97 @@ class Event extends Model
                 ->limit($limit)
                 ->get();
         }
-
-        // Récupérer les événements complets avec leurs relations
-        return static::whereIn('id', $popularEventIds)
-            ->where('status', 'published')
-            ->where('visibility', 'public')
-            ->where('start_date', '>', now())
-            ->with(['category', 'organizer', 'ticketTypes'])
-            ->withCount('eventViews')
-            ->get()
-            ->sortByDesc('event_views_count')
-            ->take($limit);
     }
 
     /**
      * Méthode pour enregistrer une vue sur un événement
      */
-    public function recordView($userId = null, $ipAddress = null, $userAgent = null, $referrer = null)
+    public function recordView(?int $userId = null, ?string $ipAddress = null, ?string $userAgent = null, ?string $referrer = null): bool
     {
-        // Éviter les vues multiples du même utilisateur/IP dans les 24h
-        $existingView = $this->eventViews()
-            ->where(function($query) use ($userId, $ipAddress) {
-                if ($userId) {
-                    $query->where('user_id', $userId);
-                } else {
-                    $query->where('ip_address', $ipAddress);
-                }
-            })
-            ->where('viewed_at', '>', now()->subDay())
-            ->first();
+        try {
+            // Éviter les vues multiples du même utilisateur/IP dans les 24h
+            $existingView = $this->eventViews()
+                ->where(function($query) use ($userId, $ipAddress) {
+                    if ($userId) {
+                        $query->where('user_id', $userId);
+                    } elseif ($ipAddress) {
+                        $query->where('ip_address', $ipAddress);
+                    }
+                })
+                ->where('viewed_at', '>', now()->subDay())
+                ->first();
 
-        if (!$existingView) {
-            $this->eventViews()->create([
-                'user_id' => $userId,
-                'ip_address' => $ipAddress,
-                'user_agent' => $userAgent,
-                'referrer' => $referrer,
-                'viewed_at' => now(),
-            ]);
+            if (!$existingView) {
+                $this->eventViews()->create([
+                    'user_id' => $userId,
+                    'ip_address' => $ipAddress,
+                    'user_agent' => $userAgent,
+                    'referrer' => $referrer,
+                    'viewed_at' => now(),
+                ]);
+                return true;
+            }
+
+            return false;
+        } catch (\Exception $e) {
+            // Log l'erreur si nécessaire
+            \Log::error('Erreur lors de l\'enregistrement de la vue: ' . $e->getMessage());
+            return false;
         }
+    }
+
+    /**
+     * Vérifier si l'utilisateur peut s'inscrire à l'événement
+     */
+    public function canUserRegister(?int $userId = null): bool
+    {
+        // Vérifier si l'événement est publié et public
+        if ($this->status !== 'published' || $this->visibility !== 'public') {
+            return false;
+        }
+
+        // Vérifier si la date limite d'inscription n'est pas dépassée
+        if ($this->registration_deadline && $this->registration_deadline < now()) {
+            return false;
+        }
+
+        // Vérifier si l'événement n'a pas commencé
+        if ($this->start_date <= now()) {
+            return false;
+        }
+
+        // Vérifier s'il reste des billets disponibles
+        if ($this->available_tickets <= 0) {
+            return false;
+        }
+
+        // Si un utilisateur est spécifié, vérifier s'il n'est pas déjà inscrit
+        if ($userId) {
+            $existingOrder = $this->orders()
+                ->where('user_id', $userId)
+                ->where('status', 'completed')
+                ->exists();
+
+            if ($existingOrder) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Obtenir les événements similaires
+     */
+    public function getSimilarEvents(int $limit = 4)
+    {
+        return static::where('id', '!=', $this->id)
+            ->where('category_id', $this->category_id)
+            ->where('status', 'published')
+            ->where('visibility', 'public')
+            ->where('start_date', '>', now())
+            ->with(['category', 'organizer', 'ticketTypes'])
+            ->limit($limit)
+            ->get();
     }
 }
