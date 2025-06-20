@@ -187,6 +187,9 @@
                 </li>
             </ul>
         </nav>
+        <div class="main-content">
+        @yield('content')
+    </div>
 </body>
 </html>
 

@@ -18,6 +18,14 @@ class ParticipantController extends Controller
     /**
      * Dashboard du participant
      */
+
+    public function index(Event $event)
+    {
+        // Récupérer les participants liés à l'événement
+        $participants = $event->participants; // Assure-toi que la relation 'participants' existe dans ton modèle Event
+
+        return view('organizer.participants.index', compact('event', 'participants'));
+    }
     public function dashboard()
     {
         $participant = Auth::user();
@@ -29,16 +37,26 @@ class ParticipantController extends Controller
 
         $upcomingEvents = Ticket::where('user_id', $participant->id)
             ->where('status', '!=', 'cancelled')
+            ->with(['event', 'ticketType'])
             ->whereHas('event', function($query) {
                 $query->where('start_date', '>', now());
             })
-            ->count();
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get();
 
         $totalSpent = Order::where('user_id', $participant->id)
             ->where('status', 'completed')
             ->sum('total_amount');
 
         // Événements à venir
+        $upcomingEventsCount = Ticket::where('user_id', $participant->id)
+            ->where('status', '!=', 'cancelled')
+            ->whereHas('event', function($query) {
+                $query->where('start_date', '>', now());
+            })
+            ->count();
+
         $upcomingTickets = Ticket::where('user_id', $participant->id)
             ->where('status', '!=', 'cancelled')
             ->with(['event', 'ticketType'])
@@ -59,6 +77,11 @@ class ParticipantController extends Controller
             ->orderBy('created_at', 'desc')
             ->limit(5)
             ->get();
+        $favoriteEvents = Event::whereHas('favorites', function ($query) use ($participant) {
+        $query->where('user_id', $participant->id);
+            })->get();
+
+        $loyaltyPoints = \App\Models\LoyaltyPoint::where('user_id', $participant->id)->sum('points');
 
         return view('participants.dashboard', compact(
             'totalTickets',
@@ -67,7 +90,8 @@ class ParticipantController extends Controller
             'upcomingTickets',
             'pastTickets',
             'favoriteEvents',
-            'loyaltyPoints'
+            'loyaltyPoints',
+            'upcomingTickets'
         ));
     }
 

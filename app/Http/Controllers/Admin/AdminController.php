@@ -18,6 +18,7 @@ class AdminController extends Controller
      */
     public function index()
     {
+        $user = auth()->user(); 
 
         // Get key metrics for dashboard
         $metrics = $this->getDashboardMetrics();

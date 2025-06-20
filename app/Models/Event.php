@@ -191,9 +191,16 @@ class Event extends Model
         return $this->hasMany(EventTeam::class);
     }
     public function team()
-{
-    return $this->belongsToMany(User::class, 'event_user')->withPivot('role')->withTimestamps();
-}
+    {
+        return $this->belongsToMany(User::class, 'event_user')->withPivot('role')->withTimestamps();
+    }
+
+    public function getTagsAttribute($value)
+        {
+            $decoded = json_decode($value, true);
+            return is_array($decoded) ? $decoded : [];
+        }
+
 
     // Scopes
     public function scopePublished(Builder $query): Builder

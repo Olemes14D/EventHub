@@ -24,6 +24,8 @@ use App\Http\Controllers\OrderItemController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\CheckRoleController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TicketTypeController;
+
 use App\Http\Controllers\PublicEventController;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Organizer\TeamController;
@@ -35,6 +37,7 @@ use App\Http\Controllers\OrderController;
 
 // ===== ROUTES PUBLIQUES =====
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/participant', [ParticipantController::class, 'events'])->name('home.index');
 
 // Routes publiques des événements
 Route::prefix('events')->name('events.')->group(function () {
@@ -60,7 +63,7 @@ Route::prefix('api')->name('api.')->group(function () {
 });
 
 // ===== ROUTES D'AUTHENTIFICATION =====
-Route::middleware('guest')->group(function () {
+
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
     Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
@@ -72,7 +75,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail'])->name('password.email');
     Route::get('/reset-password/{token}', [ResetPasswordController::class, 'showResetForm'])->name('password.reset');
     Route::post('/reset-password', [ResetPasswordController::class, 'reset'])->name('password.update');
-});
+
 
 // Déconnexion
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
@@ -97,7 +100,7 @@ Route::middleware(['auth'])->group(function () {
         } elseif ($user->hasRole('organizer')) {
             return redirect()->route('organizer.dashboard');
         } elseif ($user->hasRole('participant')) {
-            return redirect()->route('participant.dashboard');
+            return redirect()->route('home.index');
         }
 
         return redirect()->route('home');
@@ -186,7 +189,7 @@ Route::prefix('organizer')->middleware(['auth', 'role:organizer'])->name('organi
     Route::get('/', [OrganizerController::class, 'dashboard'])->name('dashboard');
     Route::get('/dashboard', [OrganizerController::class, 'dashboard'])->name('dashboard.index');
     Route::get('/orders/manage', [OrderController::class, 'manageAll'])->name('orders.index');
-
+    Route::get('/events/{event}/participants', [ParticipantController::class, 'index'])->name('participants.index');
     // ===== GESTION DES ÉVÉNEMENTS =====
     // Routes de listing des événements (accessible sans middleware de permission)
     Route::get('/events', [OrganizerController::class, 'index'])->name('organizer.events.index');
@@ -204,11 +207,11 @@ Route::prefix('organizer')->middleware(['auth', 'role:organizer'])->name('organi
         Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
     });
 
-    Route::middleware('event.permission:manage')->group(function () {
+    
         Route::get('/events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
         Route::put('/events/{event}', [EventController::class, 'update'])->name('events.update');
         Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
-    });
+
 
     // Routes spécifiques pour les événements avec permissions
     Route::prefix('events/{event}')->name('events.')->group(function () {

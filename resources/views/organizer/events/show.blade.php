@@ -151,7 +151,7 @@
                                 <p class="mb-3">{{ $event->registration_deadline->format('d/m/Y H:i') }}</p>
                             @endif
 
-                            @if($event->tags && count($event->tags) > 0)
+                            @if(!empty($event->tags) && count($event->tags) > 0)
                                 <h6><i class="fas fa-hashtag text-secondary"></i> Tags</h6>
                                 <p class="mb-3">
                                     @foreach($event->tags as $tag)
@@ -239,10 +239,10 @@
                     <h5 class="card-title">Actions rapides</h5>
                 </div>
                 <div class="card-body">
-                    <a href="{{ route('organizer.participants.index', ['event' => $event->id]) }}"
+                    {{-- <a href="{{ route('organizer.participants.index', ['event' => $event->id]) }}"
                        class="btn btn-outline-primary btn-block mb-2">
                         <i class="fas fa-users"></i> Voir les participants
-                    </a>
+                    </a> --}}
                     <a href="{{ route('organizer.messages.create', ['event' => $event->id]) }}"
                        class="btn btn-outline-info btn-block mb-2">
                         <i class="fas fa-envelope"></i> Envoyer un message
@@ -269,15 +269,19 @@
                         </a>
                     </div>
                     <div class="card-body">
-                        @foreach($event->team as $member)
-                            <div class="d-flex align-items-center mb-2">
-                                <div class="flex-grow-1">
-                                    <strong>{{ $member->user->first_name }} {{ $member->user->last_name }}</strong><br>
-                                    <small class="text-muted">{{ ucfirst($member->role) }}</small>
+                        @if($event->team->isNotEmpty())
+                            @foreach($event->team as $member)
+                                <div class="d-flex align-items-center mb-2">
+                                    <div class="flex-grow-1">
+                                        <strong>{{ $member->first_name }} {{ $member->last_name }}</strong><br>
+                                        <small class="text-muted">{{ ucfirst($member->pivot->role) }}</small>
+                                    </div>
+                                    <span class="badge badge-secondary">{{ ucfirst($member->pivot->role) }}</span>
                                 </div>
-                                <span class="badge badge-secondary">{{ ucfirst($member->role) }}</span>
-                            </div>
-                        @endforelse
+                            @endforeach
+                        @else
+                            <p class="text-muted">Aucun membre dans l’équipe pour le moment.</p>
+                        @endif
                     </div>
                 </div>
             @endif

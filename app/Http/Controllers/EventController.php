@@ -140,8 +140,10 @@ class EventController extends Controller
             ->limit(4)
             ->get();
 
+            $event->tags = json_decode($event->tags);
         return view('organizer.events.show', compact('event', 'similarEvents'));
     }
+
 
     /**
      * Show form to create new event
@@ -286,7 +288,7 @@ class EventController extends Controller
 
         $categories = Category::all();
 
-        return view('events.edit', compact('event', 'categories'));
+        return view('organizer.events.edit', compact('event', 'categories'));
     }
 
     /**

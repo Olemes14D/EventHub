@@ -577,7 +577,7 @@
                 <a href="/login" class="btn btn-outline">Connexion</a>
                 <a href="/login" class="btn btn-primary">Inscription</a>
                  @else
-                <a href="/dashboard" class="btn btn-outline">Dashboard</a>
+                <a href="participant/dashboard" class="btn btn-outline">Dashboard</a>
                  @endguest
             </div>
         </div>

@@ -414,7 +414,7 @@
                         <i class="fas fa-calendar"></i>
                     </div>
                     {{-- Replace with dynamic data from your controller --}}
-                    <h3>{{ $activeEventsCount ?? '0' }}</h3>
+                    <h3>{{ $activeEventsCount ??  0}}</h3>
                     <p>Événements Actifs</p>
                 </div>
                 <div class="stat-card">
