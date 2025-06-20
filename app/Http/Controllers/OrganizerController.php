@@ -806,8 +806,31 @@ class OrganizerController extends Controller
         return view('organizer.events.tickets', $data);
     }
 
-    protected function applySorting($query, $sortBy = 'created_at', $direction = 'desc')
+    protected function applySorting($query, $sort)
 {
-    return $query->orderBy($sortBy, $direction);
+    // Par défaut
+    $column = 'start_date';
+    $direction = 'asc';
+
+    // Interprétation du tri reçu (ex: start_date_asc)
+    if ($sort) {
+        if (str_ends_with($sort, '_desc')) {
+            $column = str_replace('_desc', '', $sort);
+            $direction = 'desc';
+        } elseif (str_ends_with($sort, '_asc')) {
+            $column = str_replace('_asc', '', $sort);
+            $direction = 'asc';
+        }
+    }
+
+    // Vérification que la colonne est autorisée
+    $allowedColumns = ['start_date', 'title', 'created_at', 'updated_at', 'price']; // mets ici tes colonnes possibles
+    if (in_array($column, $allowedColumns)) {
+        $query->orderBy($column, $direction);
+    }
+
+    // Tri secondaire si besoin
+    $query->orderBy('featured', 'desc'); // ou autre logique
 }
+
 }

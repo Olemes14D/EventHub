@@ -461,4 +461,40 @@ class OrderController extends Controller
 
         return $count;
     }
+
+    public function manageAll(Request $request)
+    {
+        $eventId = $request->input('event');
+
+        $event = Event::findOrFail($eventId);
+
+        $ticketTypes = TicketType::where('event_id', $eventId)->get();
+
+        $tickets = Ticket::where('event_id', $eventId)->get();
+        $totalTicketsSold = $tickets->count();
+
+        $totalRevenue = $tickets->sum('price_paid');
+
+        $totalTicketsAvailable = TicketType::where('event_id', $eventId)->sum('quantity_available');
+
+        $pendingOrders = Order::where('status', 'pending')->get();
+
+        // ✅ Ajoute ceci : les commandes récentes liées à l’événement
+        $recentOrders = Order::with('user')
+            ->where('event_id', $eventId)
+            ->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get();
+
+        return view('organizer.tickets.manage', compact(
+            'event',
+            'ticketTypes',
+            'totalTicketsSold',
+            'totalRevenue',
+            'totalTicketsAvailable',
+            'pendingOrders',
+            'recentOrders'
+        ));
+    }
+
 }

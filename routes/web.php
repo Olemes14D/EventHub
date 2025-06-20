@@ -31,6 +31,7 @@ use App\Http\Controllers\Organizer\SettingController;
 use App\Http\Controllers\Organizer\StatisticController;
 use App\Http\Controllers\Organizer\MessageController;
 use App\Http\Controllers\Organizer\LivestreamingController;
+use App\Http\Controllers\OrderController;
 
 // ===== ROUTES PUBLIQUES =====
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -184,12 +185,14 @@ Route::prefix('organizer')->middleware(['auth', 'role:organizer'])->name('organi
     // Dashboard organisateur
     Route::get('/', [OrganizerController::class, 'dashboard'])->name('dashboard');
     Route::get('/dashboard', [OrganizerController::class, 'dashboard'])->name('dashboard.index');
+    Route::get('/orders/manage', [OrderController::class, 'manageAll'])->name('orders.index');
 
     // ===== GESTION DES ÉVÉNEMENTS =====
     // Routes de listing des événements (accessible sans middleware de permission)
     Route::get('/events', [OrganizerController::class, 'index'])->name('organizer.events.index');
     Route::get('/events/index', [OrganizerController::class, 'index'])->name('events.index.explicit');
-
+    Route::get('/events', [EventController::class, 'index'])->name('events.index');
+    Route::resource('ticket-types', TicketTypeController::class);
     // Routes de création d'événements
     Route::middleware('event.permission:create')->group(function () {
         Route::get('/events/create', [EventController::class, 'create'])->name('events.create');
@@ -223,7 +226,7 @@ Route::prefix('organizer')->middleware(['auth', 'role:organizer'])->name('organi
         // Gestion des billets - Permission tickets
         Route::middleware('event.permission:tickets')->group(function () {
             Route::get('/tickets', [TicketController::class, 'manage'])->name('tickets');
-            Route::get('/tickets/manage', [TicketController::class, 'manage'])->name('tickets.manage');
+            Route::get('/tickets/manage', [TicketController::class, 'manageAll'])->name('tickets.manage');
             Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
             Route::put('/tickets/{ticket}', [TicketController::class, 'update'])->name('tickets.update');
             Route::delete('/tickets/{ticket}', [TicketController::class, 'destroy'])->name('tickets.destroy');

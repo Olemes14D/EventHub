@@ -27,9 +27,17 @@ class Order extends Model
         'billing_address' => 'array'
     ];
 
+    public function index()
+    {
+        // Récupérer les 5 dernières commandes
+        $recentOrders = Order::latest()->take(5)->get();
+
+        return view('organizer.orders.index', compact('recentOrders'));
+    }
     /**
      * Boot du modèle pour générer automatiquement le numéro de commande
      */
+
     protected static function boot()
     {
         parent::boot();

@@ -6,6 +6,9 @@ use App\Models\Ticket;
 use App\Models\Event;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use App\Models\Order;
+use App\Models\TicketType;
 
 class TicketController extends Controller
 {
@@ -24,7 +27,7 @@ class TicketController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
-        return view('tickets.index', compact('tickets'));
+        return view('events.show', compact('event'));
     }
 
     /**
@@ -113,4 +116,31 @@ class TicketController extends Controller
 
         return response()->download(storage_path('app/tickets/' . $ticket->ticket_number . '.pdf'));
     }
+
+    public function manageAll(Request $request)
+    {
+        // Récupérer l'ID de l'événement depuis la requête (GET ou POST)
+        $eventId = $request->input('event');
+
+        if (!$eventId) {
+            abort(404, "Événement non spécifié.");
+        }
+
+        // Récupérer l'événement depuis la base
+        $event = Event::findOrFail($eventId);
+
+        // Récupérer les tickets liés, par exemple
+        $tickets = $event->tickets()->get();
+        $totalTicketsSold = $event->tickets()->count();
+        // Calcul du revenu total (exemple : prix * quantité)
+        $totalRevenue = $event->tickets()->sum(DB::raw('price_paid * ticket_number'));
+        $totalTicketsAvailable = $event->ticketTypes()->sum('quantity_available'); // ou la bonne méthode pour récupérer la quantité dispo
+        $pendingOrders = Order::where('status', 'pending')->get();
+        $ticketTypes = TicketType::where('event_id', $event->id)->get();
+        $recentOrders = Order::where('event_id', $eventId)
+        ->orderByDesc('created_at')
+        ->limit(5)
+        ->get();
+        return view('organizer.tickets.manage', compact('event', 'totalTicketsAvailable', 'totalTicketsSold', 'totalRevenue', 'pendingOrders', 'ticketTypes', 'recentOrders'));
+        }
 }
