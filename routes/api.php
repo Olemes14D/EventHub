@@ -2,14 +2,14 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\V1\AuthController;
-use App\Http\Controllers\Api\V1\EventController;
-use App\Http\Controllers\Api\V1\TicketController;
-use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\EventController;
+use App\Http\Controllers\TicketController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Api\V1\UserController;
-use App\Http\Controllers\Api\V1\CategoryController;
-use App\Http\Controllers\Api\V1\NotificationController;
-use App\Http\Controllers\Api\V1\StatisticController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\StatisticController;
 
 /*
 |--------------------------------------------------------------------------
@@ -272,8 +272,8 @@ Route::middleware(['auth:sanctum', 'organizer'])->prefix('v1/organizer')->name('
     // LIVESTREAMING
     // ===========================================
     Route::prefix('livestreaming')->name('livestreaming.')->group(function () {
-        Route::get('/event/{event}', [App\Http\Controllers\Api\V1\LivestreamController::class, 'eventStream'])->name('event');
-        Route::post('/event/{event}/start', [App\Http\Controllers\Api\V1\LivestreamController::class, 'startStream'])->name('start');
+        Route::get('/event/{event}', [App\Http\Controllers\LivestreamController::class, 'eventStream'])->name('event');
+        Route::post('/event/{event}/start', [App\Http\Controllers\LivestreamController::class, 'startStream'])->name('start');
         Route::post('/event/{event}/stop', [App\Http\Controllers\Api\V1\LivestreamController::class, 'stopStream'])->name('stop');
         Route::get('/event/{event}/status', [App\Http\Controllers\Api\V1\LivestreamController::class, 'streamStatus'])->name('status');
         Route::get('/event/{event}/analytics', [App\Http\Controllers\Api\V1\LivestreamController::class, 'streamAnalytics'])->name('analytics');

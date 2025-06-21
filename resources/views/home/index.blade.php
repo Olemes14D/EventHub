@@ -554,6 +554,299 @@
             from { opacity: 0; transform: translateY(20px); }
             to { opacity: 1; transform: translateY(0); }
         }
+
+        /* ==========================================
+   STYLES POUR LES MODALES
+   ========================================== */
+
+.modal {
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(5px);
+}
+
+.modal-content {
+    background-color: #fff;
+    margin: 2% auto;
+    padding: 0;
+    border-radius: 15px;
+    max-width: 800px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    animation: modalSlideIn 0.3s ease-out;
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-50px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid #e2e8f0;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px 15px 0 0;
+}
+
+.modal-header h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.close-btn {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 2rem;
+    cursor: pointer;
+    padding: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+}
+
+.close-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: scale(1.1);
+}
+
+.modal-body {
+    padding: 2rem;
+}
+
+.modal-footer {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    padding: 1.5rem 2rem;
+    border-top: 1px solid #e2e8f0;
+    background: #f8f9fa;
+    border-radius: 0 0 15px 15px;
+}
+
+/* Styles pour les détails d'événement */
+.info-section {
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.info-section:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+
+.info-section h3 {
+    color: #667eea;
+    margin-bottom: 1rem;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.info-section h3 i {
+    font-size: 1rem;
+}
+
+.info-section p {
+    margin: 0.5rem 0;
+    line-height: 1.6;
+}
+
+/* Styles pour la sélection de billets */
+.ticket-type {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    margin-bottom: 1rem;
+    transition: all 0.3s ease;
+}
+
+.ticket-type:hover {
+    border-color: #667eea;
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.1);
+}
+
+.ticket-info h4 {
+    margin: 0 0 0.5rem 0;
+    color: #2d3748;
+    font-size: 1.2rem;
+}
+
+.ticket-description {
+    color: #718096;
+    margin: 0.5rem 0;
+    font-size: 0.9rem;
+}
+
+.ticket-price {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #667eea;
+    margin: 0.5rem 0;
+}
+
+.ticket-availability {
+    font-size: 0.85rem;
+    color: #38a169;
+    font-weight: 500;
+}
+
+.ticket-quantity {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.quantity-btn {
+    width: 35px;
+    height: 35px;
+    border: 2px solid #667eea;
+    background: white;
+    color: #667eea;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    transition: all 0.3s ease;
+}
+
+.quantity-btn:hover {
+    background: #667eea;
+    color: white;
+    transform: scale(1.1);
+}
+
+.ticket-quantity input {
+    width: 60px;
+    padding: 0.5rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: bold;
+}
+
+.ticket-quantity input:focus {
+    outline: none;
+    border-color: #667eea;
+}
+
+.order-summary {
+    animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.order-line {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.order-line:last-child {
+    border-bottom: none;
+}
+
+.total-price {
+    color: #667eea;
+    font-size: 1.3rem !important;
+    padding-top: 1rem;
+    border-top: 2px solid #667eea;
+}
+
+/* Styles responsive */
+@media (max-width: 768px) {
+    .modal-content {
+        margin: 5% auto;
+        max-width: 95%;
+        max-height: 95vh;
+    }
+
+    .modal-header,
+    .modal-body,
+    .modal-footer {
+        padding: 1rem;
+    }
+
+    .ticket-type {
+        flex-direction: column;
+        gap: 1rem;
+        text-align: center;
+    }
+
+    .ticket-quantity {
+        justify-content: center;
+    }
+}
+
+/* Animation pour les cartes d'événements */
+.fade-in {
+    animation: fadeInUp 0.6s ease-out;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Style pour l'état "pas d'événements" */
+.no-events {
+    text-align: center;
+    padding: 3rem;
+    color: #718096;
+}
+
+.no-events h3 {
+    margin: 1rem 0;
+    color: #2d3748;
+}
+
+.no-events p {
+    margin-bottom: 2rem;
+}
     </style>
 </head>
 <body>
@@ -573,12 +866,12 @@
                 </ul>
             </nav>
             <div class="auth-buttons">
-                 @guest
+                @guest
                 <a href="/login" class="btn btn-outline">Connexion</a>
-                <a href="/login" class="btn btn-primary">Inscription</a>
-                 @else
+                <a href="/register" class="btn btn-primary">Inscription</a>
+                @else
                 <a href="participant/dashboard" class="btn btn-outline">Dashboard</a>
-                 @endguest
+                @endguest
             </div>
         </div>
     </header>
@@ -604,35 +897,28 @@
                 <div class="filter-group">
                     <i class="fas fa-map-marker-alt"></i>
                     <select class="filter-select" id="locationFilter">
-                    <option value="">Toutes les villes</option>
-
-                    {{-- Affichage des villes disponibles --}}
-                    @forelse($cities ?? [] as $city)
-                        <option value="{{ $city }}">{{ $city }}</option>
-                    @empty
-                        {{-- Villes par défaut si aucune ville n'est trouvée dans la DB --}}
-                        <option value="cotonou">Cotonou</option>
-                        <option value="porto-novo">Porto-Novo</option>
-                        <option value="parakou">Parakou</option>
-                        <option value="abomey-calavi">Abomey-Calavi</option>
-                        <option value="paris">Paris</option>
-                        <option value="lyon">Lyon</option>
-                        <option value="marseille">Marseille</option>
-                    @endforelse
-                </select>
+                        <option value="">Toutes les villes</option>
+                        @forelse($cities ?? [] as $city)
+                            <option value="{{ $city }}">{{ $city }}</option>
+                        @empty
+                            <option value="cotonou">Cotonou</option>
+                            <option value="porto-novo">Porto-Novo</option>
+                            <option value="parakou">Parakou</option>
+                            <option value="abomey-calavi">Abomey-Calavi</option>
+                            <option value="paris">Paris</option>
+                            <option value="lyon">Lyon</option>
+                            <option value="marseille">Marseille</option>
+                        @endforelse
+                    </select>
                 </div>
 
                 <div class="filter-group">
                     <i class="fas fa-tag"></i>
                     <select class="filter-select" id="categoryFilter">
                         <option value="">Toutes catégories</option>
-                         @foreach($categories as $category) -->
-                         <option value="{{ $category->slug }}">{{ $category->name }}</option>
-                         @endforeach
-                        <option value="music">Musique</option>
-                        <option value="sports">Sports</option>
-                        <option value="technology">Technologie</option>
-                        <option value="food">Gastronomie</option>
+                        @foreach($categories as $category)
+                            <option value="{{ $category->slug }}">{{ $category->name }}</option>
+                        @endforeach
                     </select>
                 </div>
 
@@ -670,57 +956,47 @@
         <div class="container">
             <h2 class="section-title">Événements à la Une</h2>
             <div class="featured-carousel" id="featuredCarousel">
-                 @foreach($featuredEvents as $event)
+                @foreach($featuredEvents as $event)
                 <div class="featured-card">
                     <div class="card-image">
-                         <img src="{{ $event->cover_image }}" alt="{{ $event->title }}">
+                        @if($event->cover_image)
+                            <img src="{{ asset('storage/' . $event->cover_image) }}" alt="{{ $event->title }}">
+                        @else
+                            <img src="{{ asset('images/default-event.jpg') }}" alt="{{ $event->title }}">
+                        @endif
                         <div class="card-badge">À la une</div>
                     </div>
                     <div class="card-content">
                         <div class="card-date">
-                             {{ \Carbon\Carbon::parse($event->start_date)->format('d M Y') }}
-                            15 Juin 2024
+                            {{ \Carbon\Carbon::parse($event->start_date)->format('d M Y') }}
                         </div>
-                        <h3 class="card-title">Festival de Musique Électronique</h3>
+                        <h3 class="card-title">{{ $event->title }}</h3>
                         <div class="card-location">
                             <i class="fas fa-map-marker-alt"></i>
-                            Paris, France
+                            {{ $event->venue_city ?? 'Non spécifié' }}
+                            @if($event->venue_country), {{ $event->venue_country }}@endif
                         </div>
-                        <div class="card-price">À partir de 45€</div>
+                        <div class="card-price">
+                            @php
+                                $minPrice = $event->ticketTypes->min('price') ?? 0;
+                            @endphp
+                            @if($minPrice > 0)
+                                À partir de {{ number_format($minPrice, 0, ',', ' ') }}€
+                            @else
+                                Gratuit
+                            @endif
+                        </div>
+                        <div class="card-actions" style="margin-top: 1rem;">
+                            <button class="btn btn-outline btn-sm" onclick="showEventDetails({{ $event->id }})">
+                                <i class="fas fa-info-circle"></i> Détails
+                            </button>
+                            <button class="btn btn-primary btn-sm" onclick="showTicketPurchase({{ $event->id }})">
+                                <i class="fas fa-ticket-alt"></i> Acheter
+                            </button>
+                        </div>
                     </div>
                 </div>
-                 @endforeach
-
-                <!-- Exemple d'autres cartes -->
-                <div class="featured-card">
-                    <div class="card-image">
-                        <div class="card-badge">Populaire</div>
-                    </div>
-                    <div class="card-content">
-                        <div class="card-date">22 Juin 2024</div>
-                        <h3 class="card-title">Conférence Tech Innovation</h3>
-                        <div class="card-location">
-                            <i class="fas fa-map-marker-alt"></i>
-                            Lyon, France
-                        </div>
-                        <div class="card-price">Gratuit</div>
-                    </div>
-                </div>
-
-                <div class="featured-card">
-                    <div class="card-image">
-                        <div class="card-badge">Nouveau</div>
-                    </div>
-                    <div class="card-content">
-                        <div class="card-date">30 Juin 2024</div>
-                        <h3 class="card-title">Marathon de Marseille</h3>
-                        <div class="card-location">
-                            <i class="fas fa-map-marker-alt"></i>
-                            Marseille, France
-                        </div>
-                        <div class="card-price">35€</div>
-                    </div>
-                </div>
+                @endforeach
             </div>
         </div>
     </section>
@@ -746,7 +1022,7 @@
             </div>
 
             <div class="events-grid" id="eventsGrid">
-            @forelse($events ?? [] as $event)
+                @forelse($events ?? [] as $event)
                 <div class="event-card"
                     data-category="{{ $event->category?->slug ?? '' }}"
                     data-location="{{ strtolower($event->venue_city ?? '') }}"
@@ -797,15 +1073,23 @@
                                 {{ $ticketCount }} participant{{ $ticketCount > 1 ? 's' : '' }}
                             </span>
                         </div>
+
+                        <div class="event-actions" style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+                            <button class="btn btn-outline btn-sm" onclick="showEventDetails({{ $event->id }})">
+                               <a href="/home/show"> <i class="fas fa-info-circle"></i> Détails</a>
+                            </button>
+                            <button class="btn btn-primary btn-sm" onclick="showTicketPurchase({{ $event->id }})">
+                                <a href="/paiement"><i class="fas fa-ticket-alt"></i> Acheter</a>
+                            </button>
+                        </div>
                     </div>
                 </div>
-            @empty
+                @empty
                 <div class="no-events">
                     <p>Aucun événement trouvé pour le moment.</p>
                 </div>
-            @endforelse
-        </div>
-
+                @endforelse
+            </div>
 
             <div style="text-align: center; margin-top: 3rem;">
                 <button class="btn btn-primary" onclick="loadMoreEvents()">
@@ -820,58 +1104,46 @@
         <div class="container">
             <h2 class="section-title">Parcourir par Catégorie</h2>
             <div class="categories-grid">
-                 @foreach($categories as $category)
-                <div class="category-card" onclick="filterByCategory('music')">
+                @foreach($categories as $category)
+                <div class="category-card" onclick="filterByCategory('{{ $category->slug }}')">
                     <div class="category-icon">
-                        <i class="fas fa-music"></i>
-                         <i class="{{ $category->icon }}"></i>
+                        <i class="{{ $category->icon ?? 'fas fa-tag' }}"></i>
                     </div>
-                    <h3 class="category-name">Musique</h3>
-                     <h3 class="category-name">{{ $category->name }}</h3>
-                    <p class="category-count">142 événements</p>
-                     <p class="category-count">{{ $category->events_count }} événements</p>
+                    <h3 class="category-name">{{ $category->name }}</h3>
+                    <p class="category-count">{{ $category->events_count ?? 0 }} événements</p>
                 </div>
-                 @endforeach
+                @endforeach
+            </div>
+        </div>
+    </section>
 
-                <div class="category-card" onclick="filterByCategory('sports')">
-                    <div class="category-icon">
-                        <i class="fas fa-futbol"></i>
-                    </div>
-                    <h3 class="category-name">Sports</h3>
-                    <p class="category-count">89 événements</p>
-                </div>
+    <!-- Section Détails de l'événement -->
+    <section class="event-details-section" id="eventDetailsSection" style="display: none;">
+        <div class="container">
+            <div class="event-details-header" style="margin-bottom: 2rem;">
+                <button class="btn btn-outline" onclick="hideEventDetails()">
+                    <i class="fas fa-arrow-left"></i> Retour aux événements
+                </button>
+            </div>
 
-                <div class="category-card" onclick="filterByCategory('technology')">
-                    <div class="category-icon">
-                        <i class="fas fa-laptop-code"></i>
-                    </div>
-                    <h3 class="category-name">Technologie</h3>
-                    <p class="category-count">67 événements</p>
-                </div>
+            <div class="event-details-content" id="eventDetailsContent">
+                <!-- Le contenu sera injecté dynamiquement ici -->
+            </div>
+        </div>
+    </section>
 
-                <div class="category-card" onclick="filterByCategory('food')">
-                    <div class="category-icon">
-                        <i class="fas fa-utensils"></i>
-                    </div>
-                    <h3 class="category-name">Gastronomie</h3>
-                    <p class="category-count">45 événements</p>
-                </div>
+    <!-- Section Achat de billets -->
+    <section class="ticket-purchase-section" id="ticketPurchaseSection" style="display: none;">
+        <div class="container">
+            <div class="ticket-purchase-header" style="margin-bottom: 2rem;">
+                <button class="btn btn-outline" onclick="hideTicketPurchase()">
+                    <i class="fas fa-arrow-left"></i> Retour aux événements
+                </button>
+                <h2 class="section-title">Achat de billets</h2>
+            </div>
 
-                <div class="category-card" onclick="filterByCategory('art')">
-                    <div class="category-icon">
-                        <i class="fas fa-palette"></i>
-                    </div>
-                    <h3 class="category-name">Art & Culture</h3>
-                    <p class="category-count">78 événements</p>
-                </div>
-
-                <div class="category-card" onclick="filterByCategory('business')">
-                    <div class="category-icon">
-                        <i class="fas fa-briefcase"></i>
-                    </div>
-                    <h3 class="category-name">Business</h3>
-                    <p class="category-count">52 événements</p>
-                </div>
+            <div class="ticket-purchase-content" id="ticketPurchaseContent">
+                <!-- Le contenu sera injecté dynamiquement ici -->
             </div>
         </div>
     </section>
@@ -1084,23 +1356,6 @@
             });
         }
 
-        // Changement de vue (grille/liste)
-        function setView(view) {
-            currentView = view;
-            const toggleBtns = document.querySelectorAll('.toggle-btn');
-            const eventsGrid = document.getElementById('eventsGrid');
-
-            toggleBtns.forEach(btn => btn.classList.remove('active'));
-            event.target.classList.add('active');
-
-            if (view === 'list') {
-                eventsGrid.style.display = 'block';
-                eventsGrid.style.gridTemplateColumns = '1fr';
-            } else {
-                eventsGrid.style.display = 'grid';
-                eventsGrid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(300px, 1fr))';
-            }
-        }
 
         // Gestion des favoris
         function toggleFavorite(button, eventId) {
@@ -1142,240 +1397,7 @@
             });
         }
 
-        // Chargement des événements (simulation)
-        function loadEvents() {
-            showLoading();
 
-            // Simulation d'un appel API
-            setTimeout(() => {
-                allEvents = [
-                    {
-                        id: 1,
-                        title: 'Concert Jazz au Sunset',
-                        description: 'Soirée jazz exceptionnelle avec des artistes renommés',
-                        category: 'music',
-                        location: 'Paris, France',
-                        date: '2024-06-15',
-                        price: 25,
-                        participants: 42
-                    },
-                    {
-                        id: 2,
-                        title: 'Tournoi de Tennis Amateur',
-                        description: 'Compétition amicale pour tous niveaux',
-                        category: 'sports',
-                        location: 'Lyon, France',
-                        date: '2024-06-18',
-                        price: 0,
-                        participants: 18
-                    },
-                    {
-                        id: 3,
-                        title: 'Workshop IA et Machine Learning',
-                        description: 'Formation pratique sur les dernières technologies IA',
-                        category: 'technology',
-                        location: 'Paris, France',
-                        date: '2024-06-25',
-                        price: 75,
-                        participants: 32
-                    },
-                    {
-                        id: 4,
-                        title: 'Cours de Cuisine Méditerranéenne',
-                        description: 'Apprenez les secrets de la cuisine méditerranéenne',
-                        category: 'food',
-                        location: 'Marseille, France',
-                        date: '2024-06-28',
-                        price: 35,
-                        participants: 12
-                    }
-                ];
-
-                filteredEvents = [...allEvents];
-                displayEvents(allEvents);
-                hideLoading();
-            }, 1000);
-        }
-
-        // Affichage des événements
-        function displayEvents(events) {
-            // Cette fonction serait normalement utilisée pour mettre à jour dynamiquement
-            // le contenu des cartes d'événements avec les données filtrées
-            console.log('Affichage de', events.length, 'événements');
-        }
-
-        // Chargement de plus d'événements
-        function loadMoreEvents() {
-            const button = event.target;
-            const originalText = button.innerHTML;
-
-            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Chargement...';
-            button.disabled = true;
-
-            // Simulation du chargement
-            setTimeout(() => {
-                // Ici, vous ajouteriez la logique pour charger plus d'événements
-                // via une requête AJAX vers votre backend Laravel
-
-                button.innerHTML = originalText;
-                button.disabled = false;
-
-                // Exemple: ajouter des cartes d'événements dynamiquement
-                // appendMoreEventCards();
-            }, 1500);
-        }
-
-        // Affichage du loader
-        function showLoading() {
-            document.getElementById('loading').style.display = 'block';
-            document.getElementById('eventsGrid').style.opacity = '0.5';
-        }
-
-        // Masquage du loader
-        function hideLoading() {
-            document.getElementById('loading').style.display = 'none';
-            document.getElementById('eventsGrid').style.opacity = '1';
-        }
-
-        // Fonction debounce pour optimiser la recherche
-        function debounce(func, wait) {
-            let timeout;
-            return function executedFunction(...args) {
-                const later = () => {
-                    clearTimeout(timeout);
-                    func(...args);
-                };
-                clearTimeout(timeout);
-                timeout = setTimeout(later, wait);
-            };
-        }
-
-        // Animation d'apparition des cartes
-        function animateCards() {
-            const cards = document.querySelectorAll('.event-card');
-            cards.forEach((card, index) => {
-                card.style.opacity = '0';
-                card.style.transform = 'translateY(20px)';
-
-                setTimeout(() => {
-                    card.classList.add('fade-in');
-                    card.style.opacity = '1';
-                    card.style.transform = 'translateY(0)';
-                }, index * 100);
-            });
-        }
-
-        // Gestion responsive du menu mobile
-        function toggleMobileMenu() {
-            const navMenu = document.querySelector('.nav-menu');
-            navMenu.classList.toggle('active');
-        }
-
-        // Smooth scroll pour les liens d'ancrage
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    target.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start'
-                    });
-                }
-            });
-        });
-
-        // Lazy loading des images
-        function lazyLoadImages() {
-            const images = document.querySelectorAll('img[data-src]');
-            const imageObserver = new IntersectionObserver((entries, observer) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        const img = entry.target;
-                        img.src = img.dataset.src;
-                        img.classList.remove('lazy');
-                        imageObserver.unobserve(img);
-                    }
-                });
-            });
-
-            images.forEach(img => imageObserver.observe(img));
-        }
-
-        // Appel des fonctions d'animation au chargement
-        window.addEventListener('load', () => {
-            animateCards();
-            lazyLoadImages();
-        });
-
-        /*
-        INTÉGRATION LARAVEL - Exemples de code Blade à utiliser:
-
-        1. Dans le contrôleur HomeController:
-
-        public function index()
-        {
-            $featuredEvents = Event::where('featured', true)
-                ->where('status', 'published')
-                ->with(['category', 'ticketTypes'])
-                ->orderBy('start_date')
-                ->limit(5)
-                ->get();
-
-            $events = Event::where('status', 'published')
-                ->where('start_date', '>=', now())
-                ->with(['category', 'ticketTypes'])
-                ->orderBy('start_date')
-                ->paginate(12);
-
-            $categories = Category::withCount('events')
-                ->orderBy('events_count', 'desc')
-                ->get();
-
-            $cities = Event::select('venue_city')
-                ->distinct()
-                ->whereNotNull('venue_city')
-                ->orderBy('venue_city')
-                ->pluck('venue_city');
-
-            return view('home', compact('featuredEvents', 'events', 'categories', 'cities'));
-        }
-
-        2. Routes à ajouter dans web.php:
-
-        Route::get('/', [HomeController::class, 'index'])->name('home');
-        Route::get('/events/search', [EventController::class, 'search'])->name('events.search');
-        Route::post('/events/{event}/favorite', [EventController::class, 'toggleFavorite'])->name('events.favorite');
-
-        3. Pour la recherche AJAX, créer une route API:
-
-        Route::get('/api/events/search', [EventController::class, 'apiSearch']);
-
-        4. Dans EventController pour la recherche:
-
-        public function apiSearch(Request $request)
-        {
-            $query = Event::query()->where('status', 'published');
-
-            if ($request->has('q')) {
-                $query->where('title', 'like', '%' . $request->q . '%');
-            }
-
-            if ($request->has('category')) {
-                $query->whereHas('category', function($q) use ($request) {
-                    $q->where('slug', $request->category);
-                });
-            }
-
-            if ($request->has('location')) {
-                $query->where('venue_city', 'like', '%' . $request->location . '%');
-            }
-
-            $events = $query->with(['category', 'ticketTypes'])->paginate(12);
-
-            return response()->json($events);
-        }
-        */
     </script>
 </body>
 </html>

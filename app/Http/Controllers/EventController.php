@@ -14,8 +14,8 @@ use App\Traits\HasEventPermissions;
 
 class EventController extends Controller
 {
-    use HasEventPermissions;
 
+    use HasEventPermissions;
     public function __construct()
     {
         // Middlewares Spatie pour les permissions globales

@@ -34,11 +34,22 @@ use App\Http\Controllers\Organizer\StatisticController;
 use App\Http\Controllers\Organizer\MessageController;
 use App\Http\Controllers\Organizer\LivestreamingController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaiementController;
+
 
 // ===== ROUTES PUBLIQUES =====
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
 Route::get('/participant', [ParticipantController::class, 'events'])->name('home.index');
 
+// ==== ROUTE PAIEMENT ====
+Route::prefix('paiement')->name('paiement.')->group(function () {
+    Route::get('/paiement/{event}', [PaiementController::class, 'index'])->name('index');
+    Route::post('/process', [PaiementController::class, 'process'])->name('process');
+    Route::post('/prepare', [PaiementController::class, 'prepare'])->name('prepare');
+    Route::get('/callback', [PaiementController::class, 'callback'])->name('callback');
+    Route::get('/cancel', [PaiementController::class, 'cancel'])->name('cancel');
+});
 // Routes publiques des événements
 Route::prefix('events')->name('events.')->group(function () {
     Route::get('/', [PublicEventController::class, 'catalog'])->name('catalog');
@@ -207,7 +218,7 @@ Route::prefix('organizer')->middleware(['auth', 'role:organizer'])->name('organi
         Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
     });
 
-    
+
         Route::get('/events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
         Route::put('/events/{event}', [EventController::class, 'update'])->name('events.update');
         Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
@@ -333,6 +344,7 @@ Route::prefix('participant')->middleware(['auth'])->name('participant.')->group(
     Route::get('/tickets', [ParticipantController::class, 'myTickets'])->name('tickets');
     Route::get('/orders', [ParticipantController::class, 'myOrders'])->name('orders');
     Route::get('/events', [ParticipantController::class, 'events'])->name('events');
+
 });
 
 // ===== ROUTES DE VÉRIFICATION DES RÔLES =====
