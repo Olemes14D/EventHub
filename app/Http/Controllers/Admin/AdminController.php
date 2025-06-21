@@ -18,7 +18,7 @@ class AdminController extends Controller
      */
     public function index()
     {
-        $user = auth()->user(); 
+        $user = auth()->user();
 
         // Get key metrics for dashboard
         $metrics = $this->getDashboardMetrics();
@@ -40,8 +40,15 @@ class AdminController extends Controller
             ->take(5)
             ->get();
 
+        $totalUsers = $metrics['totalUsers'];
+        $activeEvents = $metrics['activeEvents'];
+        $pendingKyc = $metrics['pendingKyc'];
+
         return view('admin.dashboard', compact(
             'user',
+            'totalUsers',
+            'activeEvents',
+            'pendingKyc',
             'metrics',
             'recentEvents',
             'recentUsers',
@@ -100,6 +107,9 @@ class AdminController extends Controller
             'new_users_this_month' => $newUsersThisMonth,
             'new_events_this_month' => $newEventsThisMonth,
             'revenue_this_month' => $revenueThisMonth,
+            'totalUsers' => User::count(),
+            'activeEvents' => Event::count(), // ou Event::where('status', 'active')->count()
+            'pendingKyc' => User::where('kyc_status', 'pending')->count(),
             'user_growth' => $this->calculateGrowthPercentage($newUsersThisMonth, $newUsersPreviousMonth),
             'event_growth' => $this->calculateGrowthPercentage($newEventsThisMonth, $newEventsPreviousMonth),
             'revenue_growth' => $this->calculateGrowthPercentage($revenueThisMonth, $revenuePreviousMonth),

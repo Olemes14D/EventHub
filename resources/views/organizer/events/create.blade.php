@@ -1,3 +1,4 @@
+@extends('layouts.organizer')
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -30,15 +31,13 @@
             font-family: 'Inter', sans-serif;
             background: linear-gradient(135deg, #e0f2f7 0%, #d1e9f0 100%);
             min-height: 100vh;
-            padding: 30px;
             display: flex;
-            justify-content: center;
-            align-items: flex-start;
+
+
         }
 
         .container {
-            max-width: 900px;
-            width: 100%;
+            width: 2000px;
             margin: 0 auto;
             background: #ffffff;
             border-radius: 16px;
@@ -46,12 +45,13 @@
             overflow: hidden;
             border: 1px solid #e0e0e0;
             position: relative;
+            margin-left: 20%;
         }
 
         .header {
             background: linear-gradient(135deg, var(--primary-light), var(--primary-dark));
             padding: 40px 30px;
-            color: white;
+            color: rgb(58, 7, 243);
             text-align: center;
             position: relative;
             overflow: hidden;

@@ -31,7 +31,7 @@
             background: rgba(255, 255, 255, 0.1);
             backdrop-filter: blur(10px);
             border-right: 1px solid rgba(255, 255, 255, 0.2);
-            padding: 2rem 0;
+            padding: 1rem 0;
             position: fixed;
             height: 100vh;
             overflow-y: auto;
@@ -124,12 +124,18 @@
             </div>
             <ul class="nav-menu">
                 <li class="nav-item">
-                    <a href="{{ $event ? route('organizer.tickets.manage', ['event' => $event->id]) : '#' }}"
-                        class="nav-link {{ Request::routeIs('organizer.dashboard') ? 'active' : '' }}"
-                        {{ !$event ? 'onclick="alert(\'Aucun événement disponible\'); return false;"' : '' }}>
-                        <i class="fas fa-chart-pie"></i>
-                        <span>Dashboard</span>
-                    </a>
+                    @if(isset($event))
+                        <a href="{{ route('organizer.tickets.manage', ['event' => $event->id]) }}"
+                        class="nav-link {{ Request::routeIs('organizer.dashboard') ? 'active' : '' }}">
+                            <i class="fas fa-chart-pie"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    @else
+                        <a href="#" class="nav-link" onclick="alert('Aucun événement disponible'); return false;">
+                            <i class="fas fa-chart-pie"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    @endif
                 </li>
                 <li class="nav-item">
                     <a href="/organizer/events/create" class="nav-link {{ Request::routeIs('organizer.events.create') ? 'active' : '' }}">
