@@ -77,6 +77,7 @@ class AdminController extends Controller
     private function getDashboardMetrics()
     {
         $totalUsers = User::count();
+        $metrics = $this->getDashboardMetrics();
         $totalEvents = Event::count();
         $totalRevenue = Order::where('status', 'completed')->sum('total_amount');
         $totalTickets = Ticket::count();
@@ -98,6 +99,12 @@ class AdminController extends Controller
         $revenuePreviousMonth = Order::where('status', 'completed')
             ->whereBetween('created_at', [$previousMonth, $previousMonthEnd])
             ->sum('total_amount');
+        $monthlyRevenue = $metrics['monthlyRevenue'];
+
+    // Récupérer les événements et utilisateurs récents
+    $recentEvents = Event::with(['organizer', 'category'])->latest()->take(10)->get();
+    $recentUsers = User::latest()->take(10)->get();
+    $pendingEvents = Event::where('status', 'draft')->with(['organizer'])->take(5)->get();
 
         return [
             'total_users' => $totalUsers,
@@ -113,6 +120,11 @@ class AdminController extends Controller
             'user_growth' => $this->calculateGrowthPercentage($newUsersThisMonth, $newUsersPreviousMonth),
             'event_growth' => $this->calculateGrowthPercentage($newEventsThisMonth, $newEventsPreviousMonth),
             'revenue_growth' => $this->calculateGrowthPercentage($revenueThisMonth, $revenuePreviousMonth),
+            'monthlyRevenue',
+            'metrics',
+            'recentEvents',
+            'recentUsers',
+            'pendingEvents',
         ];
     }
 

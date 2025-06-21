@@ -10,5 +10,14 @@ export default defineConfig({
             ],
             refresh: true,
         }),
+
     ],
+    build: {
+        rollupOptions: {
+            input: {
+                admin: 'resources/js/admin.js',
+            },
+        },
+    },
+
 });

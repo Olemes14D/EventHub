@@ -3,6 +3,217 @@
 @section('title', 'Modifier l\'événement')
 
 @section('content')
+<style>
+/* Reset et global */
+body {
+    margin: 0;
+    padding: 0;
+}
+
+/* Container général */
+.container-fluid {
+    width: 100%;
+    padding: 0 0.5rem;
+}
+
+/* Carte principale */
+.card {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgb(0 0 0 / 0.07);
+    padding: 2rem 2.5rem;
+    margin-bottom: 2rem;
+}
+
+/* Entête de la carte */
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.card-title {
+    font-weight: 700;
+    font-size: 1.5rem;
+    color: #111827;
+}
+
+/* Boutons */
+.btn {
+    border-radius: 8px;
+    font-weight: 600;
+    padding: 0.5rem 1.25rem;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-primary {
+    background-color: #2563eb;
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: #1d4ed8;
+}
+
+.btn-secondary {
+    background-color: #6b7280;
+    color: white;
+}
+
+.btn-secondary:hover {
+    background-color: #4b5563;
+}
+
+.btn-info {
+    background-color: #14b8a6;
+    color: white;
+}
+
+.btn-info:hover {
+    background-color: #0d9488;
+}
+
+/* Form Groups - structure verticale claire */
+.form-group {
+    margin-bottom: 1.5rem;
+    width: 100%;
+}
+
+.form-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.6rem;
+    color: #374151;
+    font-size: 1rem;
+}
+
+/* Champs de saisie */
+.form-control,
+.form-control-file,
+.form-select,
+textarea {
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    font-size: 1rem;
+    border: 1.8px solid #d1d5db;
+    border-radius: 8px;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    font-family: inherit;
+    color: #111827;
+    resize: vertical;
+}
+
+.form-control:focus,
+.form-select:focus,
+textarea:focus {
+    border-color: #2563eb;
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(37 99 235 / 0.3);
+}
+
+/* Texte d’erreur */
+.invalid-feedback {
+    color: #dc2626;
+    font-size: 0.875rem;
+    margin-top: 0.3rem;
+}
+
+/* Image miniature */
+.img-thumbnail {
+    border-radius: 8px;
+    max-width: 100%;
+    max-height: 150px;
+    object-fit: cover;
+    margin-top: 0.5rem;
+    border: 1.5px solid #d1d5db;
+}
+
+/* Checkbox */
+.custom-control {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    cursor: pointer;
+    user-select: none;
+    font-weight: 600;
+    color: #374151;
+}
+
+.custom-control-input {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+}
+
+/* Sections multiples */
+.row {
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+
+.col-md-4,
+.col-md-6,
+.col-md-8 {
+    flex-grow: 1;
+    min-width: 280px;
+}
+
+.col-md-8 {
+    flex: 0 0 66.6666%;
+}
+
+.col-md-6 {
+    flex: 0 0 50%;
+}
+
+.col-md-4 {
+    flex: 0 0 33.3333%;
+}
+
+/* Sections visibles selon sélection */
+.venue-section {
+    padding: 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #f9fafb;
+    margin-top: 1rem;
+}
+
+/* Footer des boutons */
+.card-footer {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 1.5rem;
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .row {
+        flex-direction: column;
+    }
+    .card-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .card-footer .btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+</style>
+
 <div class="container-fluid">
     <div class="row">
         <div class="col-12">
