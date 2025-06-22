@@ -10,10 +10,12 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
+use App\Models\KycVerificationHistory;
 
-class User extends Authenticatable 
+class User extends Authenticatable
 {
     use HasRoles, HasApiTokens, HasFactory, Notifiable;
 
@@ -28,7 +30,13 @@ class User extends Authenticatable
         'bio',
         'profile_picture',
         'status',
-        'email_verified'
+        'email_verified',
+        // Nouveaux champs KYC
+        'kyc_status',
+        'kyc_verified_at',
+        'is_business_account',
+        'nationality',
+        'address'
     ];
 
     protected $hidden = [
@@ -41,6 +49,9 @@ class User extends Authenticatable
         'date_of_birth' => 'date',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
+        // Nouveaux casts KYC
+        'kyc_verified_at' => 'datetime',
+        'is_business_account' => 'boolean',
     ];
 
     // ========== GESTION DU MOT DE PASSE ==========
@@ -60,7 +71,7 @@ class User extends Authenticatable
         return $this->password_hash;
     }
 
-    // ========== RELATIONS ==========
+    // ========== RELATIONS EXISTANTES ==========
 
     public function organizedEvents()
     {
@@ -99,18 +110,46 @@ class User extends Authenticatable
                     ->withTimestamps();
     }
 
-    // Relations pour les autres modèles (décommentez si nécessaire)
-    // public function orders()
-    // {
-    //     return $this->hasMany(\App\Models\Order::class);
-    // }
+    public function events()
+    {
+        return $this->hasMany(Event::class, 'organizer_id');
+    }
 
-    // public function tickets()
-    // {
-    //     return $this->hasMany(\App\Models\Ticket::class);
-    // }
+    // ========== NOUVELLES RELATIONS KYC ==========
 
-    // ========== SCOPES ==========
+    /**
+     * Relation avec les vérifications KYC
+     */
+    public function kycVerifications(): HasMany
+    {
+        return $this->hasMany(KycVerificationHistory::class);
+    }
+
+    /**
+     * Dernière vérification KYC
+     */
+    public function latestKycVerification(): HasOne
+    {
+        return $this->hasOne(KycVerificationHistory::class)->latestOfMany();
+    }
+
+    /**
+     * Vérification KYC approuvée
+     */
+    public function approvedKycVerification(): HasOne
+    {
+        return $this->hasOne(KycVerificationHistory::class)->where('status', 'approved');
+    }
+
+    /**
+     * Vérifications KYC que cet utilisateur a examinées (pour les admins)
+     */
+    public function reviewedKycVerifications(): HasMany
+    {
+        return $this->hasMany(KycVerificationHistory::class, 'reviewed_by');
+    }
+
+    // ========== SCOPES EXISTANTS ==========
 
     public function scopeActive($query)
     {
@@ -143,7 +182,44 @@ class User extends Authenticatable
         return $query->role('admin');
     }
 
-    // ========== ATTRIBUTS CALCULÉS ==========
+    // ========== NOUVEAUX SCOPES KYC ==========
+
+    public function scopeKycVerified($query)
+    {
+        return $query->where('kyc_status', 'approved');
+    }
+
+    public function scopeKycPending($query)
+    {
+        return $query->where('kyc_status', 'pending');
+    }
+
+    public function scopeKycRejected($query)
+    {
+        return $query->where('kyc_status', 'rejected');
+    }
+
+    public function scopeKycNotSubmitted($query)
+    {
+        return $query->where('kyc_status', 'not_submitted');
+    }
+
+    public function scopeBusinessAccounts($query)
+    {
+        return $query->where('is_business_account', true);
+    }
+
+    public function scopeIndividualAccounts($query)
+    {
+        return $query->where('is_business_account', false);
+    }
+
+    public function scopeByKycStatus($query, $status)
+    {
+        return $query->where('kyc_status', $status);
+    }
+
+    // ========== ATTRIBUTS CALCULÉS EXISTANTS ==========
 
     public function getFullNameAttribute()
     {
@@ -156,8 +232,36 @@ class User extends Authenticatable
             return asset('storage/' . $this->profile_picture);
         }
 
-        // Retourner un avatar par défaut ou utiliser Gravatar
         return 'https://www.gravatar.com/avatar/' . md5(strtolower($this->email)) . '?d=mp&s=200';
+    }
+
+    // ========== NOUVEAUX ATTRIBUTS CALCULÉS KYC ==========
+
+    public function getKycStatusLabelAttribute(): string
+    {
+        return match($this->kyc_status) {
+            'not_submitted' => 'Non soumis',
+            'pending' => 'En attente',
+            'approved' => 'Approuvé',
+            'rejected' => 'Rejeté',
+            default => 'Inconnu'
+        };
+    }
+
+    public function getKycStatusColorAttribute(): string
+    {
+        return match($this->kyc_status) {
+            'not_submitted' => 'gray',
+            'pending' => 'yellow',
+            'approved' => 'green',
+            'rejected' => 'red',
+            default => 'gray'
+        };
+    }
+
+    public function getAccountTypeAttribute(): string
+    {
+        return $this->is_business_account ? 'Entreprise' : 'Particulier';
     }
 
     // ========== MÉTHODES DE RÔLE (SPATIE) ==========
@@ -177,7 +281,7 @@ class User extends Authenticatable
         return $this->hasRole('participant');
     }
 
-    // ========== MÉTHODES UTILITAIRES ==========
+    // ========== MÉTHODES UTILITAIRES EXISTANTES ==========
 
     public function isActive(): bool
     {
@@ -189,9 +293,6 @@ class User extends Authenticatable
         return $this->email_verified;
     }
 
-    /**
-     * Obtenir le tableau de bord approprié selon le rôle Spatie
-     */
     public function getDashboardRoute(): string
     {
         if ($this->hasRole('admin')) {
@@ -203,6 +304,135 @@ class User extends Authenticatable
         }
 
         return route('home');
+    }
+
+    // ========== NOUVELLES MÉTHODES KYC ==========
+
+    /**
+     * Vérifier si l'utilisateur a une vérification KYC approuvée
+     */
+    public function isKycVerified(): bool
+    {
+        return $this->kyc_status === 'approved';
+    }
+
+    /**
+     * Vérifier si l'utilisateur a une vérification KYC en attente
+     */
+    public function hasKycPending(): bool
+    {
+        return $this->kyc_status === 'pending';
+    }
+
+    /**
+     * Vérifier si l'utilisateur a une vérification KYC rejetée
+     */
+    public function isKycRejected(): bool
+    {
+        return $this->kyc_status === 'rejected';
+    }
+
+    /**
+     * Vérifier si l'utilisateur n'a pas encore soumis de KYC
+     */
+    public function hasNotSubmittedKyc(): bool
+    {
+        return $this->kyc_status === 'not_submitted';
+    }
+
+    /**
+     * Vérifier si l'utilisateur peut soumettre une nouvelle demande KYC
+     */
+    public function canSubmitKyc(): bool
+    {
+        return in_array($this->kyc_status, ['not_submitted', 'rejected']);
+    }
+
+    /**
+     * Vérifier si l'utilisateur nécessite une vérification KYC
+     */
+    public function requiresKycVerification(): bool
+    {
+        return !$this->isKycVerified() && $this->isOrganizer();
+    }
+
+    /**
+     * Vérifier si l'utilisateur peut participer à des événements nécessitant KYC
+     */
+    public function canParticipateInKycEvents(): bool
+    {
+        return $this->isKycVerified();
+    }
+
+    /**
+     * Obtenir la dernière demande de vérification KYC
+     */
+    public function getLatestKycVerification()
+    {
+        return $this->kycVerifications()->latest()->first();
+    }
+
+    /**
+     * Obtenir le motif de rejet de la dernière vérification KYC
+     */
+    public function getKycRejectionReason(): ?string
+    {
+        $latestKyc = $this->getLatestKycVerification();
+        return $latestKyc && $latestKyc->status === 'rejected'
+            ? $latestKyc->rejection_reason
+            : null;
+    }
+
+    /**
+     * Marquer le KYC comme approuvé
+     */
+    public function approveKyc(?int $reviewedBy = null): void
+    {
+        $this->update([
+            'kyc_status' => 'approved',
+            'kyc_verified_at' => now()
+        ]);
+
+        // Mettre à jour la dernière vérification
+        $latestKyc = $this->getLatestKycVerification();
+        if ($latestKyc) {
+            $latestKyc->update([
+                'status' => 'approved',
+                'reviewed_by' => $reviewedBy,
+                'reviewed_at' => now()
+            ]);
+        }
+    }
+
+    /**
+     * Marquer le KYC comme rejeté
+     */
+    public function rejectKyc(?string $reason = null, ?int $reviewedBy = null): void
+    {
+        $this->update([
+            'kyc_status' => 'rejected',
+            'kyc_verified_at' => null
+        ]);
+
+        // Mettre à jour la dernière vérification
+        $latestKyc = $this->getLatestKycVerification();
+        if ($latestKyc) {
+            $latestKyc->update([
+                'status' => 'rejected',
+                'rejection_reason' => $reason,
+                'reviewed_by' => $reviewedBy,
+                'reviewed_at' => now()
+            ]);
+        }
+    }
+
+    /**
+     * Vérifier si l'utilisateur peut examiner les KYC (admin ou organizer avec permission)
+     */
+    public function canReviewKyc(): bool
+    {
+        return $this->hasRole('admin') ||
+               ($this->hasRole('organizer') && $this->hasPermissionTo('review_kyc'));
     }
 
     // ========== GESTION DES ÉQUIPES ==========

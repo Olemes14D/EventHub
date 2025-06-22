@@ -34,10 +34,11 @@
 }
 
 /* Container principal */
+
 .payment-container {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 2rem;
+    padding: 0;
     background-color: var(--background-color);
     min-height: 100vh;
 }
@@ -505,6 +506,37 @@
     box-shadow: var(--shadow-lg);
 }
 
+.header-nav {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 1rem 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.back-button {
+    display: inline-flex;
+    align-items: center;
+    color: white;
+    text-decoration: none;
+    font-weight: 500;
+    padding: 0.75rem 1.5rem;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50px;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+.back-button:hover {
+    background: rgba(255,255,255,0.2);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+.back-button i {
+    margin-right: 0.5rem;
+    font-size: 1.1rem;
+}
+
 .loading-spinner {
     width: 40px;
     height: 40px;
@@ -583,6 +615,14 @@ body {
 
 </style>
 </head>
+<div class="header-nav">
+        <div class="container mx-auto px-4">
+            <a href="/" class="back-button">
+                <i class="fas fa-arrow-left"></i>
+                Retour aux événements
+            </a>
+        </div>
+    </div>
 <div class="payment-container">
     <div class="payment-header">
         <h1>Finaliser votre commande</h1>

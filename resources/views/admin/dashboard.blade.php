@@ -522,7 +522,7 @@
                         </tr>
                     </thead>
                     <tbody id="users-table-body">
-                        @forelse($users as $user)
+                        @forelse($recentUsers as $user)
                         <tr>
                             <td>{{ $user->id }}</td>
                             <td>
@@ -548,7 +548,7 @@
                                     {{ ucfirst($user->status) }}
                                 </span>
                             </td>
-                            <td>{{ $user->created_at->format('d/m/Y') }}</td>
+                            <td>{{ $user->created_at ? $user->created_at->format('d/m/Y') : 'N/A' }}</td>
                             <td>
                                 <div class="action-buttons">
                                     <button class="btn btn-sm btn-info" onclick="viewUser({{ $user->id }})" title="Voir">👁️</button>

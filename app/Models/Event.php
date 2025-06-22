@@ -466,4 +466,9 @@ class Event extends Model
             ->limit($limit)
             ->get();
     }
+
+    public function views()
+    {
+        return $this->hasMany(\App\Models\EventView::class);
+    }
 }

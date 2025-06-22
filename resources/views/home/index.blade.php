@@ -988,10 +988,12 @@
                         </div>
                         <div class="card-actions" style="margin-top: 1rem;">
                             <button class="btn btn-outline btn-sm" onclick="showEventDetails({{ $event->id }})">
-                                <i class="fas fa-info-circle"></i> Détails
+                                <a href="/events/{{ $event->id }}">
+                                    <i class="fas fa-info-circle"></i> Détails
+                                </a>
                             </button>
                             <button class="btn btn-primary btn-sm" onclick="showTicketPurchase({{ $event->id }})">
-                                <i class="fas fa-ticket-alt"></i> Acheter
+                                <a href="/paiement/{{ $event->id }}"><i class="fas fa-ticket-alt"></i> Acheter</a>
                             </button>
                         </div>
                     </div>
@@ -1076,10 +1078,12 @@
 
                         <div class="event-actions" style="margin-top: 1rem; display: flex; gap: 0.5rem;">
                             <button class="btn btn-outline btn-sm" onclick="showEventDetails({{ $event->id }})">
-                               <a href="/home/show"> <i class="fas fa-info-circle"></i> Détails</a>
+                                <a href="/events/{{ $event->id }}">
+                                    <i class="fas fa-info-circle"></i> Détails
+                                </a>
                             </button>
                             <button class="btn btn-primary btn-sm" onclick="showTicketPurchase({{ $event->id }})">
-                                <a href="/paiement"><i class="fas fa-ticket-alt"></i> Acheter</a>
+                                <a href="/paiement/{{ $event->id }}"><i class="fas fa-ticket-alt"></i> Acheter</a>
                             </button>
                         </div>
                     </div>

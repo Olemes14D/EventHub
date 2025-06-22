@@ -35,6 +35,7 @@ use App\Http\Controllers\Organizer\MessageController;
 use App\Http\Controllers\Organizer\LivestreamingController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaiementController;
+use App\Http\Controllers\FedaPayWebhookController;
 
 
 // ===== ROUTES PUBLIQUES =====
@@ -42,9 +43,12 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
 Route::get('/participant', [ParticipantController::class, 'events'])->name('home.index');
 
+// ==== routr fedapay ====
+Route::post('/webhooks/fedapay', [FedaPayWebhookController::class, 'handleWebhook']);
+Route::get('/webhooks/fedapay/test', [FedaPayWebhookController::class, 'testWebhook']);
 // ==== ROUTE PAIEMENT ====
 Route::prefix('paiement')->name('paiement.')->group(function () {
-    Route::get('/paiement/{event}', [PaiementController::class, 'index'])->name('index');
+    Route::get('/{event}', [PaiementController::class, 'index'])->name('index');
     Route::post('/process', [PaiementController::class, 'process'])->name('process');
     Route::post('/prepare', [PaiementController::class, 'prepare'])->name('prepare');
     Route::get('/callback', [PaiementController::class, 'callback'])->name('callback');
@@ -145,7 +149,11 @@ Route::prefix('admin')->middleware(['auth','role:admin'])->name('admin.')->group
     // Dashboard admin
     Route::get('/dashboard', [AdminController::class, 'index'])->name('dashboard');
     Route::get('/statistics', [AdminController::class, 'statistics'])->name('statistics');
-
+    Route::post('events/{event}/cancel', [EventController::class, 'cancel'])->name('events.cancel');
+    Route::post('events/{event}/publish', [EventController::class, 'publish'])->name('events.publish');
+    Route::post('admin/events/{event}/cancel', [EventController::class, 'cancel'])
+    ->name('admin.events.cancel')
+    ->middleware(['auth', 'role:admin']);
     // Gestion des utilisateurs
     Route::prefix('users')->name('users.')->group(function () {
         Route::get('/', [UserManagementController::class, 'index'])->name('index');
@@ -169,6 +177,7 @@ Route::prefix('admin')->middleware(['auth','role:admin'])->name('admin.')->group
             Route::post('/{event}/approve', [EventModerationController::class, 'approve'])->name('approve');
             Route::post('/{event}/reject', [EventModerationController::class, 'reject'])->name('reject');
             Route::post('/{event}/restore', [EventModerationController::class, 'restore'])->name('restore');
+
         });
 
         Route::middleware('event.permission:delete')->group(function () {

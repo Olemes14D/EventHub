@@ -196,65 +196,59 @@ class PublicEventController extends Controller
     /**
      * Afficher les détails d'un événement
      */
-    public function show($id, Request $request)
-    {
-        $event = Event::with([
-            'category',
-            'organizer',
-            'ticketTypes' => function ($query) {
-                $query->where('status', 'active')
-                      ->where('sale_start_date', '<=', now())
-                      ->where(function ($q) {
-                          $q->whereNull('sale_end_date')
-                            ->orWhere('sale_end_date', '>=', now());
-                      });
-            }
-        ])
-        ->where('status', 'published')
-        ->where(function ($query) {
-            $query->where('visibility', 'public')
-                  ->orWhere(function ($q) {
-                      $q->where('visibility', 'unlisted');
+    public function show(Event $event, Request $request)
+{
+    // Ici $event est déjà le modèle chargé par Laravel, plus besoin de findOrFail
+
+    // Charge les relations nécessaires explicitement si besoin
+    $event->load([
+        'category',
+        'views',
+        'organizer',
+        'ticketTypes' => function ($query) {
+            $query->where('status', 'active')
+                  ->where('sale_start_date', '<=', now())
+                  ->where(function ($q) {
+                      $q->whereNull('sale_end_date')
+                        ->orWhere('sale_end_date', '>=', now());
                   });
-        })
-        ->findOrFail($id);
-
-        // Enregistrer la vue (seulement si ce n'est pas l'organisateur)
-        if (!Auth::check() || Auth::id() !== $event->organizer_id) {
-            $this->recordEventView($event, $request);
         }
+    ]);
 
-        // Événements similaires
-        $similarEvents = Event::with(['category', 'organizer'])
-            ->where('id', '!=', $event->id)
-            ->where('status', 'published')
-            ->where('visibility', 'public')
-            ->where('start_date', '>', now())
-            ->where(function ($query) use ($event) {
-                $query->where('category_id', $event->category_id)
-                      ->orWhere('venue_city', $event->venue_city);
-            })
-            ->orderBy('start_date', 'asc')
-            ->limit(4)
-            ->get();
-
-        // Vérifier si l'utilisateur a mis cet événement en favori
-        $isFavorite = Auth::check()
-            ? Auth::user()->favoriteEvents()->where('event_id', $event->id)->exists()
-            : false;
-
-        // Calculer les statistiques
-        $totalTicketsSold = $event->ticketTypes->sum('quantity_sold');
-        $availableCapacity = $event->max_capacity ? $event->max_capacity - $totalTicketsSold : null;
-
-        return view('public.event-detail', compact(
-            'event',
-            'similarEvents',
-            'isFavorite',
-            'totalTicketsSold',
-            'availableCapacity'
-        ));
+    // Ensuite le reste de ton code, par exemple :
+    if (!Auth::check() || Auth::id() !== $event->organizer_id) {
+        $this->recordEventView($event, $request);
     }
+
+    $similarEvents = Event::with(['category', 'organizer'])
+        ->where('id', '!=', $event->id)
+        ->where('status', 'published')
+        ->where('visibility', 'public')
+        ->where('start_date', '>', now())
+        ->where(function ($query) use ($event) {
+            $query->where('category_id', $event->category_id)
+                  ->orWhere('venue_city', $event->venue_city);
+        })
+        ->orderBy('start_date', 'asc')
+        ->limit(4)
+        ->get();
+
+    $isFavorite = Auth::check()
+        ? Auth::user()->favoriteEvents()->where('event_id', $event->id)->exists()
+        : false;
+
+    $totalTicketsSold = $event->ticketTypes->sum('quantity_sold');
+    $availableCapacity = $event->max_capacity ? $event->max_capacity - $totalTicketsSold : null;
+
+    return view('home.show', compact(
+        'event',
+        'similarEvents',
+        'isFavorite',
+        'totalTicketsSold',
+        'availableCapacity'
+    ));
+}
+
 
     /**
      * Recherche avancée d'événements

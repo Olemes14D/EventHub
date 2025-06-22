@@ -623,4 +623,20 @@ class EventController extends Controller
                 $query->orderBy('start_date', 'asc');
         }
     }
+
+    public function publish(Event $event)
+    {
+        $event->status = 'published';  // ou 'active', selon ta logique
+        $event->save();
+
+        return redirect()->route('admin.dashboard')->with('success', 'Événement publié avec succès.');
+    }
+     public function cancel(Event $event, Request $request)
+    {
+        // Exemple simple : changer le statut à 'cancelled'
+        $event->status = 'cancelled';
+        $event->save();
+
+        return redirect()->back()->with('success', 'Événement annulé avec succès.');
+    }
 }

@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Event;
 use App\Models\Order;
+use App\Models\Report;
 use App\Models\Ticket;
+use App\Models\KycRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -43,7 +45,19 @@ class AdminController extends Controller
         $totalUsers = $metrics['totalUsers'];
         $activeEvents = $metrics['activeEvents'];
         $pendingKyc = $metrics['pendingKyc'];
+        $monthlyRevenue = $metrics['revenueThisMonth'];
+        $users = User::orderBy('created_at', 'desc')->paginate(10);
+        $kycRequests = KycRequest::with('user')  // charger la relation user pour afficher nom/email
+                    ->orderBy('created_at', 'desc')
+                    ->paginate(10);
+        $events = Event::orderBy('created_at', 'desc')->paginate(10);
 
+        $orders = Order::with(['user', 'event'])->orderBy('created_at', 'desc')->paginate(10);
+        $reports = Report::with('reporter')->latest()->paginate(10);
+        $topOrganizers = User::withCount('events')
+                        ->orderBy('events_count', 'desc')
+                        ->take(5)
+                        ->get();
         return view('admin.dashboard', compact(
             'user',
             'totalUsers',
@@ -52,7 +66,14 @@ class AdminController extends Controller
             'metrics',
             'recentEvents',
             'recentUsers',
-            'pendingEvents'
+            'pendingEvents',
+            'monthlyRevenue',
+            'users',
+            'kycRequests',
+            'events',
+            'orders',
+            'reports',
+            'topOrganizers'
         ));
     }
 
@@ -75,58 +96,66 @@ class AdminController extends Controller
      * Get key dashboard metrics
      */
     private function getDashboardMetrics()
-    {
-        $totalUsers = User::count();
-        $metrics = $this->getDashboardMetrics();
-        $totalEvents = Event::count();
-        $totalRevenue = Order::where('status', 'completed')->sum('total_amount');
-        $totalTickets = Ticket::count();
+{
+    // Métriques de base
+    $totalUsers = User::count();
+    $totalEvents = Event::count();
+    $totalRevenue = Order::where('status', 'completed')->sum('total_amount');
+    $totalTickets = Ticket::count();
 
-        // Get metrics for current month
-        $currentMonth = Carbon::now()->startOfMonth();
-        $newUsersThisMonth = User::where('created_at', '>=', $currentMonth)->count();
-        $newEventsThisMonth = Event::where('created_at', '>=', $currentMonth)->count();
-        $revenueThisMonth = Order::where('status', 'completed')
-            ->where('created_at', '>=', $currentMonth)
-            ->sum('total_amount');
+    // Métriques pour le mois actuel
+    $currentMonth = Carbon::now()->startOfMonth();
+    $newUsersThisMonth = User::where('created_at', '>=', $currentMonth)->count();
+    $newEventsThisMonth = Event::where('created_at', '>=', $currentMonth)->count();
+    $revenueThisMonth = Order::where('status', 'completed')
+        ->where('created_at', '>=', $currentMonth)
+        ->sum('total_amount');
 
-        // Get metrics for previous month for comparison
-        $previousMonth = Carbon::now()->subMonth()->startOfMonth();
-        $previousMonthEnd = Carbon::now()->subMonth()->endOfMonth();
+    // Métriques pour le mois précédent (pour comparaison)
+    $previousMonth = Carbon::now()->subMonth()->startOfMonth();
+    $previousMonthEnd = Carbon::now()->subMonth()->endOfMonth();
 
-        $newUsersPreviousMonth = User::whereBetween('created_at', [$previousMonth, $previousMonthEnd])->count();
-        $newEventsPreviousMonth = Event::whereBetween('created_at', [$previousMonth, $previousMonthEnd])->count();
-        $revenuePreviousMonth = Order::where('status', 'completed')
-            ->whereBetween('created_at', [$previousMonth, $previousMonthEnd])
-            ->sum('total_amount');
-        $monthlyRevenue = $metrics['monthlyRevenue'];
+    $newUsersPreviousMonth = User::whereBetween('created_at', [$previousMonth, $previousMonthEnd])->count();
+    $newEventsPreviousMonth = Event::whereBetween('created_at', [$previousMonth, $previousMonthEnd])->count();
+    $revenuePreviousMonth = Order::where('status', 'completed')
+        ->whereBetween('created_at', [$previousMonth, $previousMonthEnd])
+        ->sum('total_amount');
 
-    // Récupérer les événements et utilisateurs récents
+    // Revenus mensuels pour les graphiques (12 derniers mois)
+    $monthlyRevenue = Order::select(
+        DB::raw('DATE_FORMAT(created_at, "%Y-%m") as month'),
+        DB::raw('sum(total_amount) as revenue')
+    )
+        ->where('status', 'completed')
+        ->where('created_at', '>=', Carbon::now()->subMonths(12))
+        ->groupBy('month')
+        ->orderBy('month')
+        ->get();
+
+    // Données récentes
     $recentEvents = Event::with(['organizer', 'category'])->latest()->take(10)->get();
     $recentUsers = User::latest()->take(10)->get();
     $pendingEvents = Event::where('status', 'draft')->with(['organizer'])->take(5)->get();
 
-        return [
-            'total_users' => $totalUsers,
-            'total_events' => $totalEvents,
-            'total_revenue' => $totalRevenue,
-            'total_tickets' => $totalTickets,
-            'new_users_this_month' => $newUsersThisMonth,
-            'new_events_this_month' => $newEventsThisMonth,
-            'revenue_this_month' => $revenueThisMonth,
-            'totalUsers' => User::count(),
-            'activeEvents' => Event::count(), // ou Event::where('status', 'active')->count()
-            'pendingKyc' => User::where('kyc_status', 'pending')->count(),
-            'user_growth' => $this->calculateGrowthPercentage($newUsersThisMonth, $newUsersPreviousMonth),
-            'event_growth' => $this->calculateGrowthPercentage($newEventsThisMonth, $newEventsPreviousMonth),
-            'revenue_growth' => $this->calculateGrowthPercentage($revenueThisMonth, $revenuePreviousMonth),
-            'monthlyRevenue',
-            'metrics',
-            'recentEvents',
-            'recentUsers',
-            'pendingEvents',
-        ];
-    }
+    return [
+        'totalUsers' => $totalUsers,
+        'totalEvents' => $totalEvents,
+        'totalRevenue' => $totalRevenue,
+        'totalTickets' => $totalTickets,
+        'activeEvents' => Event::where('status', 'active')->count(), // Ajustez selon votre logique
+        'pendingKyc' => User::where('kyc_status', 'pending')->count(),
+        'newUsersThisMonth' => $newUsersThisMonth,
+        'newEventsThisMonth' => $newEventsThisMonth,
+        'revenueThisMonth' => $revenueThisMonth,
+        'monthlyRevenue' => $monthlyRevenue,
+        'userGrowth' => $this->calculateGrowthPercentage($newUsersThisMonth, $newUsersPreviousMonth),
+        'eventGrowth' => $this->calculateGrowthPercentage($newEventsThisMonth, $newEventsPreviousMonth),
+        'revenueGrowth' => $this->calculateGrowthPercentage($revenueThisMonth, $revenuePreviousMonth),
+        'recentEvents' => $recentEvents,
+        'recentUsers' => $recentUsers,
+        'pendingEvents' => $pendingEvents,
+    ];
+}
 
     /**
      * Get user statistics
