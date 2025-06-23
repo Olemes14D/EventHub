@@ -14,7 +14,7 @@
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             color: #333;
-            background: linear-gradient(135deg, #93ebf7 0%, #b348e4 100%);
+            background: #fff
             min-height: 100vh;
         }
 
@@ -27,7 +27,7 @@
         .h {
             text-align: center;
             margin-bottom: 4rem;
-            color: white;
+            color: rgb(110, 7, 228);
         }
 
         .h h1 {
@@ -271,15 +271,15 @@
             .container {
                 padding: 1rem;
             }
-            
+
             .header h1 {
                 font-size: 2.5rem;
             }
-            
+
             .content-grid {
                 grid-template-columns: 1fr;
             }
-            
+
             .card {
                 padding: 2rem;
             }

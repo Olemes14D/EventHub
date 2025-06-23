@@ -7,7 +7,6 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
         * {
             font-family: 'Inter', sans-serif;
@@ -16,77 +15,6 @@
         body {
             background: #fff;
             min-height: 100vh;
-        }
-
-        .glass-effect {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-        }
-
-        .gradient-border {
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            padding: 2px;
-            border-radius: 12px;
-        }
-
-        .gradient-border-inner {
-            background: white;
-            border-radius: 10px;
-        }
-
-        .floating-animation {
-            animation: float 6s ease-in-out infinite;
-        }
-
-        .floating-animation-delayed {
-            animation: float 6s ease-in-out infinite;
-            animation-delay: -3s;
-        }
-
-        @keyframes float {
-            0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-20px); }
-        }
-
-        .pulse-glow {
-            animation: pulse-glow 2s infinite;
-        }
-
-        @keyframes pulse-glow {
-            0%, 100% { box-shadow: 0 0 20px rgba(102, 126, 234, 0.3); }
-            50% { box-shadow: 0 0 40px rgba(102, 126, 234, 0.6); }
-        }
-
-        .form-input {
-            transition: all 0.3s ease;
-            background: rgba(255, 255, 255, 0.9);
-            backdrop-filter: blur(10px);
-        }
-
-        .form-input:focus {
-            transform: translateY(-2px);
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            background: rgba(255, 255, 255, 1);
-        }
-
-        .payment-method-card {
-            transition: all 0.3s ease;
-            cursor: pointer;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .payment-method-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
-            transition: left 0.6s;
         }
 
         .payment-method-card:hover::before {
@@ -203,45 +131,6 @@
             50% { opacity: 0.8; }
         }
 
-        /* Floating elements decoration */
-        .floating-shapes {
-            position: fixed;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: -1;
-        }
-
-        .shape {
-            position: absolute;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 50%;
-        }
-
-        .shape1 {
-            width: 80px;
-            height: 80px;
-            top: 10%;
-            left: 10%;
-            animation: float 8s ease-in-out infinite;
-        }
-
-        .shape2 {
-            width: 120px;
-            height: 120px;
-            top: 70%;
-            right: 10%;
-            animation: float 10s ease-in-out infinite reverse;
-        }
-
-        .shape3 {
-            width: 60px;
-            height: 60px;
-            top: 40%;
-            left: 80%;
-            animation: float 6s ease-in-out infinite;
-            animation-delay: -2s;
-        }
     </style>
 </head>
 <body>
@@ -587,56 +476,397 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const form = document.getElementById('payment-form');
+    // Éléments du DOM
+    const form = document.querySelector('form[action*="paiement.process"]');
     const payButton = document.getElementById('pay-button');
     const payButtonText = document.getElementById('pay-button-text');
     const payButtonLoader = document.getElementById('pay-button-loader');
 
-    form.addEventListener('submit', function(e) {
+    // Champs du formulaire
+    const holderName = document.getElementById('holder_name');
+    const holderEmail = document.getElementById('holder_email');
+    const holderPhone = document.getElementById('holder_phone');
+    const paymentMethods = document.querySelectorAll('input[name="payment_method"]');
+    const acceptTerms = document.getElementById('accept_terms');
+
+    // Variables de validation
+    let isFormValid = false;
+
+    // Fonction de validation du nom
+    function validateName(name) {
+        return name.trim().length >= 2 && /^[a-zA-ZÀ-ÿ\s-']+$/.test(name.trim());
+    }
+
+    // Fonction de validation de l'email
+    function validateEmail(email) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email.trim());
+    }
+
+    // Fonction de validation du téléphone (format Bénin)
+    function validatePhone(phone) {
+        const cleanPhone = phone.replace(/\D/g, '');
+        // Accepte les formats: +22900000000, 22900000000, 00000000
+        return cleanPhone.length === 8 || (cleanPhone.length === 11 && cleanPhone.startsWith('229'));
+    }
+
+    // Fonction pour formater le numéro de téléphone
+    function formatPhone(phone) {
+        let cleanPhone = phone.replace(/\D/g, '');
+
+        if (cleanPhone.length === 8) {
+            cleanPhone = '229' + cleanPhone;
+        }
+
+        if (cleanPhone.startsWith('229') && cleanPhone.length === 11) {
+            return '+' + cleanPhone;
+        }
+
+        return phone;
+    }
+
+    // Fonction pour afficher les erreurs
+    function showFieldError(field, message) {
+        field.classList.add('border-red-500');
+        field.classList.remove('border-green-500');
+
+        // Supprimer l'ancien message d'erreur
+        const existingError = field.parentNode.querySelector('.error-message');
+        if (existingError) {
+            existingError.remove();
+        }
+
+        // Ajouter le nouveau message d'erreur
+        const errorDiv = document.createElement('p');
+        errorDiv.className = 'mt-1 text-sm text-red-600 error-message';
+        errorDiv.textContent = message;
+        field.parentNode.appendChild(errorDiv);
+    }
+
+    // Fonction pour supprimer les erreurs
+    function clearFieldError(field) {
+        field.classList.remove('border-red-500');
+        field.classList.add('border-green-500');
+
+        const existingError = field.parentNode.querySelector('.error-message');
+        if (existingError) {
+            existingError.remove();
+        }
+    }
+
+    // Validation en temps réel pour le nom
+    holderName.addEventListener('blur', function() {
+        if (!this.value.trim()) {
+            showFieldError(this, 'Le nom est requis');
+        } else if (!validateName(this.value)) {
+            showFieldError(this, 'Veuillez entrer un nom valide');
+        } else {
+            clearFieldError(this);
+        }
+        updateFormValidation();
+    });
+
+    // Validation en temps réel pour l'email
+    holderEmail.addEventListener('blur', function() {
+        if (!this.value.trim()) {
+            showFieldError(this, 'L\'email est requis');
+        } else if (!validateEmail(this.value)) {
+            showFieldError(this, 'Veuillez entrer un email valide');
+        } else {
+            clearFieldError(this);
+        }
+        updateFormValidation();
+    });
+
+    // Formatage et validation du téléphone
+    holderPhone.addEventListener('input', function() {
+        this.value = formatPhone(this.value);
+    });
+
+    holderPhone.addEventListener('blur', function() {
+        if (!this.value.trim()) {
+            showFieldError(this, 'Le téléphone est requis');
+        } else if (!validatePhone(this.value)) {
+            showFieldError(this, 'Veuillez entrer un numéro de téléphone valide');
+        } else {
+            clearFieldError(this);
+        }
+        updateFormValidation();
+    });
+
+    // Validation pour les méthodes de paiement
+    paymentMethods.forEach(method => {
+        method.addEventListener('change', function() {
+            const errorContainer = document.querySelector('input[name="payment_method"]').closest('.space-y-3').parentNode;
+            const existingError = errorContainer.querySelector('.error-message');
+            if (existingError) {
+                existingError.remove();
+            }
+            updateFormValidation();
+        });
+    });
+
+    // Validation pour les conditions générales
+    acceptTerms.addEventListener('change', function() {
+        const errorContainer = this.closest('.bg-white');
+        const existingError = errorContainer.querySelector('.error-message');
+        if (existingError) {
+            existingError.remove();
+        }
+        updateFormValidation();
+    });
+
+    // Fonction pour vérifier la validité globale du formulaire
+    function updateFormValidation() {
+        const nameValid = validateName(holderName.value);
+        const emailValid = validateEmail(holderEmail.value);
+        const phoneValid = validatePhone(holderPhone.value);
+        const paymentMethodSelected = Array.from(paymentMethods).some(method => method.checked);
+        const termsAccepted = acceptTerms.checked;
+
+        isFormValid = nameValid && emailValid && phoneValid && paymentMethodSelected && termsAccepted;
+
+        // Activer/désactiver le bouton de paiement
+        payButton.disabled = !isFormValid;
+
+        if (isFormValid) {
+            payButton.classList.remove('opacity-50', 'cursor-not-allowed');
+        } else {
+            payButton.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+    }
+
+    // Fonction pour traiter le paiement
+    function processPayment(formData) {
+        return new Promise((resolve, reject) => {
+            fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Erreur réseau');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    resolve(data);
+                } else {
+                    reject(data.message || 'Erreur lors du traitement du paiement');
+                }
+            })
+            .catch(error => {
+                reject(error.message || 'Erreur de connexion');
+            });
+        });
+    }
+
+    // Fonction pour gérer les paiements mobile money
+    function handleMobileMoneyPayment(paymentData) {
+        return new Promise((resolve, reject) => {
+            // Simulation d'une popup de confirmation pour Mobile Money
+            const confirmPayment = confirm(
+                `Confirmer le paiement de ${paymentData.amount} ${paymentData.currency} via ${paymentData.method}?\n\n` +
+                `Un code de confirmation sera envoyé au ${paymentData.phone}`
+            );
+
+            if (confirmPayment) {
+                // Ici vous intégreriez l'API de paiement mobile money (MTN, Moov)
+                setTimeout(() => {
+                    // Simulation de succès
+                    resolve({
+                        success: true,
+                        transaction_id: 'MM_' + Date.now(),
+                        message: 'Paiement Mobile Money initié avec succès'
+                    });
+                }, 2000);
+            } else {
+                reject('Paiement annulé par l\'utilisateur');
+            }
+        });
+    }
+
+    // Fonction pour gérer les paiements par carte
+    function handleCardPayment(paymentData) {
+        return new Promise((resolve, reject) => {
+            // Ici vous intégreriez FedaPay ou un autre processeur de cartes
+            // Pour la démonstration, on simule le processus
+
+            setTimeout(() => {
+                // Simulation d'un paiement réussi
+                resolve({
+                    success: true,
+                    transaction_id: 'CARD_' + Date.now(),
+                    message: 'Paiement par carte traité avec succès'
+                });
+            }, 3000);
+        });
+    }
+
+    // Gestionnaire de soumission du formulaire
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        // Validation finale
+        updateFormValidation();
+
+        if (!isFormValid) {
+            alert('Veuillez corriger les erreurs dans le formulaire');
+            return;
+        }
+
         // Désactiver le bouton et afficher le loader
         payButton.disabled = true;
         payButtonText.classList.add('hidden');
         payButtonLoader.classList.remove('hidden');
+
+        try {
+            // Préparer les données du formulaire
+            const formData = new FormData(form);
+            const selectedPaymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
+
+            const paymentData = {
+                method: selectedPaymentMethod,
+                amount: formData.get('total_amount'),
+                currency: formData.get('currency'),
+                phone: formData.get('holder_phone'),
+                email: formData.get('holder_email'),
+                name: formData.get('holder_name')
+            };
+
+            let paymentResult;
+
+            // Traiter selon la méthode de paiement
+            switch (selectedPaymentMethod) {
+                case 'mtn_money':
+                case 'moov_money':
+                    paymentResult = await handleMobileMoneyPayment(paymentData);
+                    break;
+                case 'card':
+                    paymentResult = await handleCardPayment(paymentData);
+                    break;
+                default:
+                    throw new Error('Méthode de paiement non supportée');
+            }
+
+            // Si le paiement est réussi, soumettre le formulaire au serveur
+            if (paymentResult.success) {
+                // Ajouter l'ID de transaction au formulaire
+                const transactionInput = document.createElement('input');
+                transactionInput.type = 'hidden';
+                transactionInput.name = 'transaction_id';
+                transactionInput.value = paymentResult.transaction_id;
+                form.appendChild(transactionInput);
+
+                // Soumettre le formulaire normalement pour la confirmation côté serveur
+                form.submit();
+            } else {
+                throw new Error(paymentResult.message || 'Erreur lors du paiement');
+            }
+
+        } catch (error) {
+            console.error('Erreur de paiement:', error);
+
+            // Afficher l'erreur à l'utilisateur
+            showPaymentError(error.toString());
+
+            // Réactiver le bouton
+            payButton.disabled = false;
+            payButtonText.classList.remove('hidden');
+            payButtonLoader.classList.add('hidden');
+        }
     });
 
-    // Validation côté client pour améliorer l'UX
-    const requiredFields = form.querySelectorAll('[required]');
-    requiredFields.forEach(field => {
-        field.addEventListener('blur', function() {
-            if (!this.value.trim()) {
-                this.classList.add('border-red-500');
-            } else {
-                this.classList.remove('border-red-500');
-                this.classList.add('border-green-500');
+    // Fonction pour afficher les erreurs de paiement
+    function showPaymentError(message) {
+        // Supprimer les anciennes erreurs
+        const existingError = document.querySelector('.payment-error');
+        if (existingError) {
+            existingError.remove();
+        }
+
+        // Créer et afficher la nouvelle erreur
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'payment-error bg-red-50 border border-red-200 rounded-lg p-4 mb-6';
+        errorDiv.innerHTML = `
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-red-800">Erreur de paiement</h3>
+                    <p class="mt-1 text-sm text-red-700">${message}</p>
+                </div>
+            </div>
+        `;
+
+        // Insérer l'erreur au début du formulaire
+        const formContainer = document.querySelector('.max-w-4xl');
+        formContainer.insertBefore(errorDiv, formContainer.querySelector('.grid'));
+
+        // Faire défiler vers l'erreur
+        errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    // Fonction pour nettoyer les messages lors du changement de méthode de paiement
+    paymentMethods.forEach(method => {
+        method.addEventListener('change', function() {
+            const existingError = document.querySelector('.payment-error');
+            if (existingError) {
+                existingError.remove();
             }
         });
     });
 
-    // Validation email
-    const emailField = document.getElementById('holder_email');
-    emailField.addEventListener('blur', function() {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (this.value && !emailRegex.test(this.value)) {
-            this.classList.add('border-red-500');
-        } else if (this.value) {
-            this.classList.remove('border-red-500');
-            this.classList.add('border-green-500');
+    // Auto-complétion intelligente pour l'email
+    holderEmail.addEventListener('input', function() {
+        const value = this.value;
+        const atIndex = value.indexOf('@');
+
+        if (atIndex > 0 && atIndex === value.length - 1) {
+            // Suggestions de domaines populaires
+            const suggestions = ['gmail.com', 'yahoo.fr', 'hotmail.com', 'outlook.com'];
+            // Ici vous pourriez implémenter une liste déroulante de suggestions
         }
     });
 
-    // Validation téléphone
-    const phoneField = document.getElementById('holder_phone');
-    phoneField.addEventListener('input', function() {
-        // Formater le numéro de téléphone
-        let value = this.value.replace(/\D/g, '');
-        if (value.startsWith('229')) {
-            value = '+' + value;
-        } else if (value.length === 8) {
-            value = '+229' + value;
+    // Validation initiale au chargement de la page
+    updateFormValidation();
+
+    // Protection contre la soumission multiple
+    let isSubmitting = false;
+    form.addEventListener('submit', function(e) {
+        if (isSubmitting) {
+            e.preventDefault();
+            return false;
         }
-        this.value = value;
+        isSubmitting = true;
     });
 
+    // Réinitialiser le flag de soumission si la page n'est pas rechargée
+    window.addEventListener('beforeunload', function() {
+        isSubmitting = false;
+    });
+
+    // Gestion de la navigation arrière
+    window.addEventListener('pageshow', function(event) {
+        if (event.persisted) {
+            // Page chargée depuis le cache, réinitialiser l'état
+            payButton.disabled = false;
+            payButtonText.classList.remove('hidden');
+            payButtonLoader.classList.add('hidden');
+            isSubmitting = false;
+        }
+    });
+
+    console.log('Système de paiement EventHub initialisé avec succès');
 });
 </script>
 </body>

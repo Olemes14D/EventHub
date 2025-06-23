@@ -15,7 +15,7 @@
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             line-height: 1.6;
             color: #333;
-            background: linear-gradient(135deg, #b9f1aa 0%, #764ba2 100%);
+            background: #fff;
             min-height: 100vh;
         }
 
@@ -28,7 +28,7 @@
         .h {
             text-align: center;
             margin-bottom: 4rem;
-            color: white;
+            color: rgb(110, 7, 228);
         }
 
         .h h1 {
@@ -399,21 +399,21 @@
             .container {
                 padding: 1rem;
             }
-            
+
             .header h1 {
                 font-size: 2.5rem;
             }
-            
+
             .contact-grid {
                 grid-template-columns: 1fr;
                 gap: 2rem;
             }
-            
+
             .contact-form-section,
             .contact-info-section {
                 padding: 2rem;
             }
-            
+
             .hours-grid {
                 grid-template-columns: 1fr;
             }
@@ -491,7 +491,7 @@
 
             <div class="contact-info-section">
                 <h2 class="section-title">Nos Coordonnées</h2>
-                
+
                 <div class="contact-item">
                     <div class="contact-icon">📧</div>
                     <div class="contact-details">
@@ -534,7 +534,7 @@
 
         <div class="faq-section">
             <h2 class="section-title">Questions Fréquentes</h2>
-            
+
             <div class="faq-item">
                 <div class="faq-question" onclick="toggleFaq(this)">
                     <span>Combien de temps faut-il pour configurer un événement ?</span>
@@ -581,20 +581,20 @@
         // Gestion du formulaire de contact
         document.getElementById('contactForm').addEventListener('submit', function(e) {
             e.preventDefault();
-            
+
             // Simulation d'envoi
             const submitBtn = document.querySelector('.submit-btn');
             const originalText = submitBtn.textContent;
-            
+
             submitBtn.textContent = 'Envoi en cours...';
             submitBtn.disabled = true;
-            
+
             setTimeout(() => {
                 document.getElementById('successMessage').style.display = 'block';
                 document.getElementById('contactForm').reset();
                 submitBtn.textContent = originalText;
                 submitBtn.disabled = false;
-                
+
                 // Masquer le message après 5 secondes
                 setTimeout(() => {
                     document.getElementById('successMessage').style.display = 'none';
@@ -606,21 +606,21 @@
         function toggleFaq(element) {
             const answer = element.nextElementSibling;
             const toggle = element.querySelector('.faq-toggle');
-            
+
             // Fermer toutes les autres FAQ
             document.querySelectorAll('.faq-answer').forEach(item => {
                 if (item !== answer) {
                     item.classList.remove('active');
                 }
             });
-            
+
             document.querySelectorAll('.faq-toggle').forEach(item => {
                 if (item !== toggle) {
                     item.classList.remove('active');
                     item.textContent = '+';
                 }
             });
-            
+
             // Toggle la FAQ actuelle
             answer.classList.toggle('active');
             toggle.classList.toggle('active');

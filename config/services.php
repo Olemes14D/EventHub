@@ -31,4 +31,14 @@ return [
         'client_secret' => env('TWITTER_CLIENT_SECRET'),
         'redirect' => env('APP_URL') . '/auth/twitter/callback',
     ],
+
+    'fedapay' => [
+    'env' => env('FEDAPAY_ENVIRONMENT', 'sandbox'),
+    'public_key' => env('FEDAPAY_PUBLIC_KEY'),
+    'secret_key' => env('FEDAPAY_SECRET_KEY'),
+    'api_version' => env('FEDAPAY_API_VERSION', 'v1'),
+    'webhook_secret' => env('FEDAPAY_WEBHOOK_SECRET'),
+    'default_currency' => env('FEDAPAY_DEFAULT_CURRENCY', 'XOF'),
+],
+
 ];

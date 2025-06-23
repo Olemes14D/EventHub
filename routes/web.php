@@ -38,6 +38,7 @@ use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\FedaPayWebhookController;
 use App\Http\Controllers\KycController;
 use App\Http\Controllers\HomeEventController;
+use App\Http\Controllers\FedaPayController;
 
 
 // ===== ROUTES PUBLIQUES =====
@@ -67,17 +68,22 @@ Route::middleware(['auth'])->group(function () {
 });
 // ==== ROUTE PAIEMENT ====
 Route::prefix('paiement')->name('paiement.')->group(function () {
-    Route::get('/{event}', [PaiementController::class, 'index'])->name('index');
-    Route::post('/process', [PaiementController::class, 'process'])->name('process');
-    Route::post('/prepare', [PaiementController::class, 'prepare'])->name('prepare');
-    Route::get('/callback', [PaiementController::class, 'callback'])->name('callback');
-    Route::get('/cancel', [PaiementController::class, 'cancel'])->name('cancel');
-    Route::get('/{event}/process', [PaiementController::class, 'processView'])
-    ->name('process');
-    Route::post('/{event}/process', [PaiementController::class, 'process'])->name('paiement.process');
-
-
+    // Affiche le formulaire de paiement
+    Route::get('/{event}', [FedaPayController::class, 'showForm'])->name('paiement.fedapay.form');
+    // Lance le paiement
+    Route::post('/{event}/initiate', [FedaPayController::class, 'initiatePayment'])->name('fedapay.initiate');
+    // Callback après paiement
+    Route::get('/callback', [FedaPayController::class, 'callback'])->name('fedapay.callback');
+    // Annulation de paiement
+    Route::get('/cancel', [FedaPayController::class, 'cancel'])->name('fedapay.cancel');
+    // Étapes intermédiaires (si tu les utilises)
+    Route::post('/prepare', [FedaPayController::class, 'prepare'])->name('prepare');
+    // Traitement back du paiement
+    Route::post('/{event}/process', [FedaPayController::class, 'process'])->name('process');
+    // Vue de traitement (si tu as une page intermédiaire)
+    Route::get('/{event}/process', [FedaPayController::class, 'processView'])->name('process.view');
 });
+
 // Routes publiques des événements
 Route::prefix('events')->name('events.')->group(function () {
     Route::get('/', [PublicEventController::class, 'catalog'])->name('catalog');

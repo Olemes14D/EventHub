@@ -755,7 +755,8 @@ body {
         <div class="payment-form">
             <h2>Informations de paiement</h2>
 
-            <form action="{{ route('paiement.process', ['event' => $event->id]) }}" method="POST">
+            <form method="POST" action="{{ route('paiement.fedapay.initiate', $event->id) }}">
+
                 @csrf
 
                 <!-- Champs cachés pour les données de commande -->
@@ -860,7 +861,7 @@ body {
                     </button>
                     <button type="submit" class="btn-primary" id="pay-button">
                         <i class="fas fa-lock"></i>
-                        Payer {{ number_format($totalAmount + $serviceFees, 0, ',', ' ') }} {{ $currency }}
+                        Payer
                     </button>
                 </div>
             </form>
@@ -1060,8 +1061,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 email: formData.get('holder_email'),
                 phone_number: formData.get('holder_phone')
             },
-            callback_url: '{{ route("paiement.callback") }}',
-            cancel_url: '{{ route("paiement.cancel") }}'
+            callback_url: '{{ route("paiement.fedapay.callback") }}',
+            cancel_url: '{{ route("paiement.fedapay.cancel") }}'
         };
 
         // Créer la transaction FedaPay
