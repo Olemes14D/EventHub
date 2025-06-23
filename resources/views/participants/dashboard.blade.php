@@ -572,6 +572,16 @@
     <div class="container">
         <!-- Header -->
         <header class="header">
+            <!-- Header avec bouton retour -->
+            <div class="header-nav">
+                <div class="container mx-auto px-4" >
+                    <button class="btn" style=" background: linear-gradient(45deg, #667eea, #764ba2); color: white;">
+                    <a href="/" class="back-button" style="text-decoration-line: none; color: #fff;">
+                        <i class="fas fa-arrow-left"></i>
+                        Retour
+                    </a></button>
+                </div>
+            </div>
             <div class="user-info">
                 <div class="user-avatar">
                     {{ substr(auth()->user()->first_name ?? 'U', 0, 1) }}{{ substr(auth()->user()->last_name ?? 'ser', 0, 1) }}
@@ -583,7 +593,7 @@
             </div>
             <div class="loyalty-badge">
                 <i class="fas fa-star"></i>
-                <span>1,250 points</span>
+                <span>{{ $totalLoyaltyPoints ?? 0 }} points</span>
             </div>
         </header>
 
@@ -612,6 +622,9 @@
             <button class="nav-tab" onclick="showSection('messages')">
                 <i class="fas fa-envelope"></i>
                 <span>Messages</span>
+                @if($unreadMessagesCount ?? 0 > 0)
+                <span class="badge">{{ $unreadMessagesCount }}</span>
+                @endif
             </button>
             <button class="nav-tab" onclick="showSection('profile')">
                 <i class="fas fa-user"></i>
@@ -623,19 +636,19 @@
         <section id="dashboard" class="content-section active">
             <div class="stats-grid">
                 <div class="stat-card">
-                    <div class="stat-number">12</div>
+                    <div class="stat-number">{{ $activeTicketsCount ?? 0 }}</div>
                     <div class="stat-label">Billets actifs</div>
                 </div>
                 <div class="stat-card blue">
-                    <div class="stat-number">8</div>
+                    <div class="stat-number">{{ $attendedEventsCount ?? 0 }}</div>
                     <div class="stat-label">Événements participés</div>
                 </div>
                 <div class="stat-card purple">
-                    <div class="stat-number">1,250</div>
+                    <div class="stat-number">{{ $totalLoyaltyPoints ?? 0 }}</div>
                     <div class="stat-label">Points fidélité</div>
                 </div>
                 <div class="stat-card orange">
-                    <div class="stat-number">5</div>
+                    <div class="stat-number">{{ $favoritesCount ?? 0 }}</div>
                     <div class="stat-label">Favoris</div>
                 </div>
             </div>
@@ -649,122 +662,190 @@
                     @forelse($upcomingEvents ?? [] as $event)
                     <div class="event-card">
                         <div class="event-image">
-                            @if($event->cover_image ?? null)
-                                <img src="{{ $event->cover_image }}" alt="{{ $event->title }}" style="width: 100%; height: 100%; object-fit: cover;">
+                            @if($event->cover_image)
+                                <img src="{{ asset('storage/' . $event->cover_image) }}" alt="{{ $event->title }}" style="width: 100%; height: 100%; object-fit: cover;">
                             @else
                                 <i class="fas fa-calendar"></i>
                             @endif
                         </div>
                         <div class="event-content">
-                            <h4 class="event-title">{{ $event->title ?? 'Concert de Jazz' }}</h4>
+                            <h4 class="event-title">{{ $event->title }}</h4>
                             <div class="event-meta">
-                                <span><i class="fas fa-calendar"></i> {{ date('d/m/Y', strtotime($event->start_date ?? '2024-06-15')) }}</span>
-                                <span><i class="fas fa-map-marker-alt"></i> {{ $event->venue_city ?? 'Paris' }}</span>
+                                <span><i class="fas fa-calendar"></i> {{ \Carbon\Carbon::parse($event->start_date)->format('d/m/Y à H:i') }}</span>
+                                <span><i class="fas fa-map-marker-alt"></i> {{ $event->venue_city ?? $event->venue_name }}</span>
+                                @if($event->venue_type == 'virtual')
+                                <span><i class="fas fa-video"></i> En ligne</span>
+                                @elseif($event->venue_type == 'hybrid')
+                                <span><i class="fas fa-globe"></i> Hybride</span>
+                                @endif
                             </div>
+                            @if($event->short_description)
+                            <p class="event-description">{{ Str::limit($event->short_description, 100) }}</p>
+                            @endif
                             <div class="event-actions">
-                                <a href="#" class="btn btn-primary">
+                                <a href="{{ route('events.show', $event->id) }}" class="btn btn-primary">
                                     <i class="fas fa-eye"></i>
                                     Voir détails
                                 </a>
+                                @if($event->tickets->where('user_id', auth()->id())->isEmpty())
+                                <a href="{{ route('tickets.book', $event->id) }}" class="btn btn-secondary">
+                                    <i class="fas fa-ticket-alt"></i>
+                                    Réserver
+                                </a>
+                                @endif
                             </div>
                         </div>
                     </div>
                     @empty
-                    <div class="event-card">
-                        <div class="event-image">
-                            <i class="fas fa-calendar"></i>
-                        </div>
-                        <div class="event-content">
-                            <h4 class="event-title">Concert de Jazz</h4>
-                            <div class="event-meta">
-                                <span><i class="fas fa-calendar"></i> 15/06/2024</span>
-                                <span><i class="fas fa-map-marker-alt"></i> Paris</span>
-                            </div>
-                            <div class="event-actions">
-                                <a href="#" class="btn btn-primary">
-                                    <i class="fas fa-eye"></i>
-                                    Voir détails
-                                </a>
-                            </div>
-                        </div>
+                    <div class="empty-state">
+                        <i class="fas fa-calendar-times"></i>
+                        <h4>Aucun événement à venir</h4>
+                        <p>Vous n'avez pas d'événements prévus prochainement.</p>
+                        
                     </div>
                     @endforelse
                 </div>
             </div>
+
+            @if($recentActivity && count($recentActivity) > 0)
+            <div class="card">
+                <h3 class="card-title">
+                    <i class="fas fa-clock"></i>
+                    Activité récente
+                </h3>
+                <div class="activity-list">
+                    @foreach($recentActivity as $activity)
+                    <div class="activity-item">
+                        <div class="activity-icon">
+                            @if($activity->type == 'ticket_purchased')
+                                <i class="fas fa-ticket-alt"></i>
+                            @elseif($activity->type == 'event_attended')
+                                <i class="fas fa-check-circle"></i>
+                            @elseif($activity->type == 'points_earned')
+                                <i class="fas fa-star"></i>
+                            @else
+                                <i class="fas fa-bell"></i>
+                            @endif
+                        </div>
+                        <div class="activity-content">
+                            <h5>{{ $activity->title }}</h5>
+                            <p>{{ $activity->description }}</p>
+                            <span class="activity-date">{{ \Carbon\Carbon::parse($activity->created_at)->diffForHumans() }}</span>
+                        </div>
+                    </div>
+                    @endforeach
+                </div>
+            </div>
+            @endif
         </section>
 
         <!-- Tickets Section -->
         <section id="tickets" class="content-section">
-            <div class="search-bar">
-                <input type="text" class="search-input" placeholder="Rechercher dans mes billets...">
-                <button class="search-btn">
-                    <i class="fas fa-search"></i>
-                </button>
+            <div class="section-header">
+                <h2>Mes billets</h2>
+                <div class="search-bar">
+                    <input type="text" class="search-input" placeholder="Rechercher dans mes billets..." id="ticketSearch">
+                    <button class="search-btn" onclick="filterTickets()">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
             </div>
 
-            @forelse($userTickets ?? [] as $ticket)
-            <div class="ticket-card">
-                <div class="ticket-header">
-                    <div class="ticket-info">
-                        <h3>{{ $ticket->event->title ?? 'Concert de Jazz' }}</h3>
-                        <p>{{ $ticket->ticket_type->name ?? 'Billet Standard' }} - #{{ $ticket->ticket_number ?? 'TKT001234' }}</p>
-                    </div>
-                    <div class="ticket-status">
-                        {{ $ticket->status == 'valid' ? 'Valide' : ($ticket->status == 'used' ? 'Utilisé' : 'Annulé') }}
-                    </div>
-                </div>
-                <div class="ticket-details">
-                    <div class="ticket-detail">
-                        <i class="fas fa-calendar"></i>
-                        <span>{{ date('d/m/Y H:i', strtotime($ticket->event->start_date ?? '2024-06-15 20:00')) }}</span>
-                    </div>
-                    <div class="ticket-detail">
-                        <i class="fas fa-map-marker-alt"></i>
-                        <span>{{ $ticket->event->venue_name ?? 'Salle Pleyel' }}</span>
-                    </div>
-                    <div class="ticket-detail">
-                        <i class="fas fa-euro-sign"></i>
-                        <span>{{ $ticket->price_paid ?? '45.00' }}€</span>
-                    </div>
-                    <div class="ticket-detail">
-                        <button class="qr-code-btn" onclick="showQRCode('{{ $ticket->qr_code ?? 'QR123456789' }}')">
-                            <i class="fas fa-qrcode"></i>
-                            QR Code
-                        </button>
-                    </div>
-                </div>
+            <div class="filter-tabs">
+                <button class="filter-tab active" onclick="filterTicketsByStatus('all')">Tous</button>
+                <button class="filter-tab" onclick="filterTicketsByStatus('valid')">Valides</button>
+                <button class="filter-tab" onclick="filterTicketsByStatus('used')">Utilisés</button>
+                <button class="filter-tab" onclick="filterTicketsByStatus('cancelled')">Annulés</button>
             </div>
-            @empty
-            <div class="ticket-card">
-                <div class="ticket-header">
-                    <div class="ticket-info">
-                        <h3>Concert de Jazz</h3>
-                        <p>Billet Standard - #TKT001234</p>
+
+            <div class="tickets-list" id="ticketsList">
+                @forelse($userTickets ?? [] as $ticket)
+                <div class="ticket-card" data-status="{{ $ticket->status }}" data-title="{{ strtolower($ticket->event->title ?? '') }}">
+                    <div class="ticket-header">
+                        <div class="ticket-info">
+                            <h3>{{ $ticket->event->title ?? 'Événement' }}</h3>
+                            <p>{{ $ticket->ticket_type->name ?? 'Billet Standard' }} - #{{ $ticket->ticket_number }}</p>
+                        </div>
+                        <div class="ticket-status {{ $ticket->status }}">
+                            @switch($ticket->status)
+                                @case('valid')
+                                    <i class="fas fa-check-circle"></i> Valide
+                                    @break
+                                @case('used')
+                                    <i class="fas fa-check"></i> Utilisé
+                                    @break
+                                @case('cancelled')
+                                    <i class="fas fa-times-circle"></i> Annulé
+                                    @break
+                                @case('refunded')
+                                    <i class="fas fa-undo"></i> Remboursé
+                                    @break
+                                @default
+                                    <i class="fas fa-question-circle"></i> {{ ucfirst($ticket->status) }}
+                            @endswitch
+                        </div>
                     </div>
-                    <div class="ticket-status">Valide</div>
+                    <div class="ticket-details">
+                        <div class="ticket-detail">
+                            <i class="fas fa-calendar"></i>
+                            <span>{{ \Carbon\Carbon::parse($ticket->event->start_date)->format('d/m/Y à H:i') }}</span>
+                        </div>
+                        <div class="ticket-detail">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>{{ $ticket->event->venue_name ?? $ticket->event->venue_city ?? 'Lieu non spécifié' }}</span>
+                        </div>
+                        <div class="ticket-detail">
+                            <i class="fas fa-euro-sign"></i>
+                            <span>{{ number_format($ticket->price_paid, 2) }}€</span>
+                        </div>
+                        @if($ticket->holder_name && $ticket->holder_name != auth()->user()->first_name . ' ' . auth()->user()->last_name)
+                        <div class="ticket-detail">
+                            <i class="fas fa-user"></i>
+                            <span>{{ $ticket->holder_name }}</span>
+                        </div>
+                        @endif
+                        <div class="ticket-detail">
+                            @if($ticket->status == 'valid')
+                            <button class="qr-code-btn" onclick="showQRCode('{{ $ticket->qr_code }}', '{{ $ticket->event->title }}')">
+                                <i class="fas fa-qrcode"></i>
+                                QR Code
+                            </button>
+                            @endif
+                            @if($ticket->checked_in_at)
+                            <span class="check-in-time">
+                                <i class="fas fa-sign-in-alt"></i>
+                                Utilisé le {{ \Carbon\Carbon::parse($ticket->checked_in_at)->format('d/m/Y à H:i') }}
+                            </span>
+                            @endif
+                        </div>
+                    </div>
+                    @if($ticket->status == 'valid' && \Carbon\Carbon::parse($ticket->event->start_date)->isFuture())
+                    <div class="ticket-actions">
+                        <a href="{{ route('events.show', $ticket->event->id) }}" class="btn btn-secondary">
+                            <i class="fas fa-eye"></i>
+                            Voir l'événement
+                        </a>
+                        @if($ticket->event->venue_type == 'virtual' && $ticket->event->livestream_url)
+                        <a href="{{ $ticket->event->livestream_url }}" class="btn btn-primary" target="_blank">
+                            <i class="fas fa-video"></i>
+                            Rejoindre
+                        </a>
+                        @endif
+                    </div>
+                    @endif
                 </div>
-                <div class="ticket-details">
-                    <div class="ticket-detail">
+                @empty
+                <div class="empty-state">
+                    <i class="fas fa-ticket-alt"></i>
+                    <h4>Aucun billet</h4>
+                    <p>Vous n'avez pas encore de billets.</p>
+                    <a href="/" class="btn btn-primary">
                         <i class="fas fa-calendar"></i>
-                        <span>15/06/2024 20:00</span>
-                    </div>
-                    <div class="ticket-detail">
-                        <i class="fas fa-map-marker-alt"></i>
-                        <span>Salle Pleyel</span>
-                    </div>
-                    <div class="ticket-detail">
-                        <i class="fas fa-euro-sign"></i>
-                        <span>45.00€</span>
-                    </div>
-                    <div class="ticket-detail">
-                        <button class="qr-code-btn" onclick="showQRCode('QR123456789')">
-                            <i class="fas fa-qrcode"></i>
-                            QR Code
-                        </button>
-                    </div>
+                        Découvrir des événements
+                    </a>
                 </div>
+                @endforelse
             </div>
-            @endforelse
         </section>
 
         <!-- Events Section -->
@@ -775,47 +856,49 @@
                     Historique des événements
                 </h3>
                 <div class="event-grid">
-                    @forelse($userEvents ?? [] as $event)
+                    @forelse($attendedEvents ?? [] as $event)
                     <div class="event-card">
                         <div class="event-image">
-                            @if($event->cover_image ?? null)
-                                <img src="{{ $event->cover_image }}" alt="{{ $event->title }}" style="width: 100%; height: 100%; object-fit: cover;">
+                            @if($event->cover_image)
+                                <img src="{{ asset('storage/' . $event->cover_image) }}" alt="{{ $event->title }}" style="width: 100%; height: 100%; object-fit: cover;">
                             @else
                                 <i class="fas fa-music"></i>
                             @endif
                         </div>
                         <div class="event-content">
-                            <h4 class="event-title">{{ $event->title ?? 'Festival Rock' }}</h4>
+                            <h4 class="event-title">{{ $event->title }}</h4>
                             <div class="event-meta">
-                                <span><i class="fas fa-calendar"></i> {{ date('d/m/Y', strtotime($event->start_date ?? '2024-05-20')) }}</span>
+                                <span><i class="fas fa-calendar"></i> {{ \Carbon\Carbon::parse($event->start_date)->format('d/m/Y') }}</span>
                                 <span><i class="fas fa-check-circle"></i> Participé</span>
+                                @if($event->category)
+                                <span><i class="fas fa-tag"></i> {{ $event->category->name }}</span>
+                                @endif
                             </div>
                             <div class="event-actions">
-                                <a href="#" class="btn btn-secondary">
+                                <a href="{{ route('events.show', $event->id) }}" class="btn btn-secondary">
+                                    <i class="fas fa-eye"></i>
+                                    Revoir l'événement
+                                </a>
+                                @if(!$event->user_rating)
+                                <button class="btn btn-primary" onclick="showRatingModal({{ $event->id }})">
                                     <i class="fas fa-star"></i>
                                     Noter l'événement
-                                </a>
+                                </button>
+                                @else
+                                <div class="rating-display">
+                                    @for($i = 1; $i <= 5; $i++)
+                                        <i class="fas fa-star {{ $i <= $event->user_rating ? 'rated' : '' }}"></i>
+                                    @endfor
+                                </div>
+                                @endif
                             </div>
                         </div>
                     </div>
                     @empty
-                    <div class="event-card">
-                        <div class="event-image">
-                            <i class="fas fa-music"></i>
-                        </div>
-                        <div class="event-content">
-                            <h4 class="event-title">Festival Rock</h4>
-                            <div class="event-meta">
-                                <span><i class="fas fa-calendar"></i> 20/05/2024</span>
-                                <span><i class="fas fa-check-circle"></i> Participé</span>
-                            </div>
-                            <div class="event-actions">
-                                <a href="#" class="btn btn-secondary">
-                                    <i class="fas fa-star"></i>
-                                    Noter l'événement
-                                </a>
-                            </div>
-                        </div>
+                    <div class="empty-state">
+                        <i class="fas fa-calendar-times"></i>
+                        <h4>Aucun événement participé</h4>
+                        <p>Vous n'avez pas encore participé à des événements.</p>
                     </div>
                     @endforelse
                 </div>
@@ -827,30 +910,39 @@
             <div class="card">
                 <h3 class="card-title">
                     <i class="fas fa-heart"></i>
-                    Mes événements favoris
+                    Mes événements favoris ({{ count($favoriteEvents ?? []) }})
                 </h3>
                 <div class="event-grid">
-                    @forelse($favoriteEvents ?? [] as $event)
-                    <div class="event-card">
+                    @forelse($favoriteEvents ?? [] as $favorite)
+                    @php $event = $favorite->event @endphp
+                    <div class="event-card" id="favorite-{{ $event->id }}">
                         <div class="event-image">
-                            @if($event->cover_image ?? null)
-                                <img src="{{ $event->cover_image }}" alt="{{ $event->title }}" style="width: 100%; height: 100%; object-fit: cover;">
+                            @if($event->cover_image)
+                                <img src="{{ asset('storage/' . $event->cover_image) }}" alt="{{ $event->title }}" style="width: 100%; height: 100%; object-fit: cover;">
                             @else
                                 <i class="fas fa-theater-masks"></i>
                             @endif
                         </div>
                         <div class="event-content">
-                            <h4 class="event-title">{{ $event->title ?? 'Théâtre Classique' }}</h4>
+                            <h4 class="event-title">{{ $event->title }}</h4>
                             <div class="event-meta">
-                                <span><i class="fas fa-calendar"></i> {{ date('d/m/Y', strtotime($event->start_date ?? '2024-07-10')) }}</span>
-                                <span><i class="fas fa-map-marker-alt"></i> {{ $event->venue_city ?? 'Lyon' }}</span>
+                                <span><i class="fas fa-calendar"></i> {{ \Carbon\Carbon::parse($event->start_date)->format('d/m/Y') }}</span>
+                                <span><i class="fas fa-map-marker-alt"></i> {{ $event->venue_city ?? $event->venue_name }}</span>
+                                @if($event->category)
+                                <span><i class="fas fa-tag"></i> {{ $event->category->name }}</span>
+                                @endif
                             </div>
+                            @if($event->short_description)
+                            <p class="event-description">{{ Str::limit($event->short_description, 80) }}</p>
+                            @endif
                             <div class="event-actions">
-                                <a href="#" class="btn btn-primary">
+                                @if(\Carbon\Carbon::parse($event->start_date)->isFuture())
+                                <a href="{{ route('tickets.book', $event->id) }}" class="btn btn-primary">
                                     <i class="fas fa-ticket-alt"></i>
                                     Réserver
                                 </a>
-                                <button class="btn btn-secondary" onclick="removeFavorite('{{ $event->id ?? 1 }}')">
+                                @endif
+                                <button class="btn btn-secondary" onclick="removeFavorite({{ $event->id }})">
                                     <i class="fas fa-heart-broken"></i>
                                     Retirer
                                 </button>
@@ -858,27 +950,14 @@
                         </div>
                     </div>
                     @empty
-                    <div class="event-card">
-                        <div class="event-image">
-                            <i class="fas fa-theater-masks"></i>
-                        </div>
-                        <div class="event-content">
-                            <h4 class="event-title">Théâtre Classique</h4>
-                            <div class="event-meta">
-                                <span><i class="fas fa-calendar"></i> 10/07/2024</span>
-                                <span><i class="fas fa-map-marker-alt"></i> Lyon</span>
-                            </div>
-                            <div class="event-actions">
-                                <a href="#" class="btn btn-primary">
-                                    <i class="fas fa-ticket-alt"></i>
-                                    Réserver
-                                </a>
-                                <button class="btn btn-secondary" onclick="removeFavorite('1')">
-                                    <i class="fas fa-heart-broken"></i>
-                                    Retirer
-                                </button>
-                            </div>
-                        </div>
+                    <div class="empty-state">
+                        <i class="fas fa-heart"></i>
+                        <h4>Aucun favori</h4>
+                        <p>Vous n'avez pas encore d'événements favoris.</p>
+                        <a href="/" class="btn btn-primary">
+                            <i class="fas fa-search"></i>
+                            Découvrir des événements
+                        </a>
                     </div>
                     @endforelse
                 </div>
@@ -893,69 +972,98 @@
                     Programme de fidélité
                 </h3>
                 <div class="loyalty-progress">
+                    @php
+                        $currentPoints = $totalLoyaltyPoints ?? 0;
+                        $currentLevel = $loyaltyLevel ?? 'Bronze';
+                        $nextLevel = $nextLoyaltyLevel ?? 'Silver';
+                        $pointsForNext = $pointsRequiredForNext ?? 1000;
+                        $progressPercent = $pointsForNext > 0 ? ($currentPoints / $pointsForNext) * 100 : 0;
+                    @endphp
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                        <span><strong>Niveau actuel:</strong> Gold</span>
-                        <span><strong>1,250</strong> / 2,000 points</span>
+                        <span><strong>Niveau actuel:</strong> {{ $currentLevel }}</span>
+                        <span><strong>{{ $currentPoints }}</strong> / {{ $pointsForNext }} points</span>
                     </div>
                     <div class="progress-bar">
-                        <div class="progress-fill" style="width: 62.5%"></div>
+                        <div class="progress-fill" style="width: {{ min($progressPercent, 100) }}%"></div>
                     </div>
+                    @if($nextLevel)
                     <p style="margin-top: 10px; color: #666; font-size: 14px;">
-                        Plus que 750 points pour atteindre le niveau Platinum !
+                        Plus que {{ max(0, $pointsForNext - $currentPoints) }} points pour atteindre le niveau {{ $nextLevel }} !
                     </p>
+                    @else
+                    <p style="margin-top: 10px; color: #667eea; font-size: 14px;">
+                        <i class="fas fa-crown"></i> Vous avez atteint le niveau maximum !
+                    </p>
+                    @endif
                 </div>
             </div>
 
-            <div class="card">
+            <div class="loyalty-badge">
                 <h3 class="card-title">
                     <i class="fas fa-gift"></i>
                     Récompenses disponibles
                 </h3>
                 <div class="reward-grid">
                     @forelse($availableRewards ?? [] as $reward)
-                    <div class="reward-card">
+                    <div class="reward-card {{ $totalLoyaltyPoints >= $reward->points_required ? 'available' : 'unavailable' }}">
                         <div class="reward-icon">
                             <i class="fas fa-{{ $reward->reward_type == 'discount' ? 'percent' : ($reward->reward_type == 'free_ticket' ? 'ticket-alt' : 'trophy') }}"></i>
                         </div>
-                        <h4>{{ $reward->name ?? 'Réduction 10%' }}</h4>
-                        <p>{{ $reward->description ?? 'Réduction sur votre prochain achat' }}</p>
+                        <h4>{{ $reward->name }}</h4>
+                        <p>{{ $reward->description }}</p>
                         <div style="margin: 15px 0; font-weight: bold; color: #667eea;">
-                            {{ $reward->points_required ?? 500 }} points
+                            {{ $reward->points_required }} points
                         </div>
-                        <button class="btn btn-primary" onclick="redeemReward('{{ $reward->id ?? 1 }}')">
+                        @if($totalLoyaltyPoints >= $reward->points_required)
+                        <button class="btn btn-primary" onclick="redeemReward({{ $reward->id }})">
+                            <i class="fas fa-gift"></i>
                             Échanger
                         </button>
+                        @else
+                        <button class="btn btn-secondary" disabled>
+                            <i class="fas fa-lock"></i>
+                            Insuffisant
+                        </button>
+                        @endif
                     </div>
                     @empty
-                    <div class="reward-card">
-                        <div class="reward-icon">
-                            <i class="fas fa-percent"></i>
-                        </div>
-                        <h4>Réduction 10%</h4>
-                        <p>Réduction sur votre prochain achat</p>
-                        <div style="margin: 15px 0; font-weight: bold; color: #667eea;">
-                            500 points
-                        </div>
-                        <button class="btn btn-primary" onclick="redeemReward('1')">
-                            Échanger
-                        </button>
-                    </div>
-                    <div class="reward-card">
-                        <div class="reward-icon">
-                            <i class="fas fa-ticket-alt"></i>
-                        </div>
-                        <h4>Billet gratuit</h4>
-                        <p>Un billet gratuit pour un événement</p>
-                        <div style="margin: 15px 0; font-weight: bold; color: #667eea;">
-                            1000 points
-                        </div>
-                        <button class="btn btn-primary" onclick="redeemReward('2')">
-                            Échanger
-                        </button>
+                    <div class="empty-state">
+                        <i class="fas fa-gift"></i>
+                        <h4>Aucune récompense disponible</h4>
+                        <p>Gagnez des points en participant à des événements pour débloquer des récompenses.</p>
                     </div>
                     @endforelse
                 </div>
             </div>
+
+            @if($loyaltyHistory && count($loyaltyHistory) > 0)
+            <div class="card">
+                <h3 class="card-title">
+                    <i class="fas fa-history"></i>
+                    Historique des points
+                </h3>
+                <div class="points-history">
+                    @foreach($loyaltyHistory as $transaction)
+                    <div class="history-item {{ $transaction->points > 0 ? 'earned' : 'spent' }}">
+                        <div class="history-icon">
+                            @if($transaction->points > 0)
+                                <i class="fas fa-plus-circle"></i>
+                            @else
+                                <i class="fas fa-minus-circle"></i>
+                            @endif
+                        </div>
+                        <div class="history-content">
+                            <h5>{{ $transaction->description }}</h5>
+                            <span class="history-date">{{ \Carbon\Carbon::parse($transaction->created_at)->format('d/m/Y à H:i') }}</span>
+                        </div>
+                        <div class="history-points {{ $transaction->points > 0 ? 'positive' : 'negative' }}">
+                            {{ $transaction->points > 0 ? '+' : '' }}{{ $transaction->points }}
+                        </div>
+                    </div>
+                    @endforeach
+                </div>
+            </div>
+            @endif
         </section>
 
         <!-- Messages Section -->
@@ -964,69 +1072,68 @@
                 <h3 class="card-title">
                     <i class="fas fa-envelope"></i>
                     Messagerie
+                    @if($unreadMessagesCount ?? 0 > 0)
+                    <span class="notification-badge">{{ $unreadMessagesCount }}</span>
+                    @endif
                 </h3>
                 <div class="search-bar">
-                    <input type="text" class="search-input" placeholder="Rechercher dans les messages...">
-                    <button class="search-btn">
+                    <input type="text" class="search-input" placeholder="Rechercher dans les messages..." id="messageSearch">
+                    <button class="search-btn" onclick="filterMessages()">
                         <i class="fas fa-search"></i>
                     </button>
                 </div>
 
-                @forelse($userMessages ?? [] as $message)
-                <div class="message-item {{ $message->is_read ? '' : 'unread' }}">
-                    <div class="message-header">
-                        <div class="message-sender">
-                            {{ $message->sender->first_name ?? 'Organisateur' }} {{ $message->sender->last_name ?? 'Événement' }}
+                <div class="messages-list" id="messagesList">
+                    @forelse($userMessages ?? [] as $message)
+                    <div class="message-item {{ $message->is_read ? '' : 'unread' }}" data-title="{{ strtolower($message->subject ?? '') }}">
+                        <div class="message-header">
+                            <div class="message-sender">
+                                @if($message->sender)
+                                    {{ $message->sender->first_name }} {{ $message->sender->last_name }}
+                                @else
+                                    Système Event World
+                                @endif
+                            </div>
+                            <div class="message-date">
+                                {{ \Carbon\Carbon::parse($message->created_at)->format('d/m/Y H:i') }}
+                            </div>
                         </div>
-                        <div class="message-date">
-                            {{ date('d/m/Y H:i', strtotime($message->created_at ?? '2024-06-01 10:30')) }}
+                        <h4 style="margin-bottom: 8px; color: #333;">
+                            {{ $message->subject }}
+                            @if(!$message->is_read)
+                            <span class="new-badge">Nouveau</span>
+                            @endif
+                        </h4>
+                        <div class="message-content">
+                            {{ Str::limit($message->content, 150) }}
+                        </div>
+                        @if($message->event)
+                        <div class="message-event">
+                            <i class="fas fa-calendar"></i>
+                            Concernant: {{ $message->event->title }}
+                        </div>
+                        @endif
+                        <div style="margin-top: 10px;">
+                            <button class="btn btn-secondary" onclick="readMessage({{ $message->id }})">
+                                <i class="fas fa-eye"></i>
+                                {{ $message->is_read ? 'Relire' : 'Lire' }} le message
+                            </button>
+                            @if($message->message_type == 'event_inquiry')
+                            <button class="btn btn-primary" onclick="replyToMessage({{ $message->id }})">
+                                <i class="fas fa-reply"></i>
+                                Répondre
+                            </button>
+                            @endif
                         </div>
                     </div>
-                    <h4 style="margin-bottom: 8px; color: #333;">{{ $message->subject ?? 'Confirmation de votre réservation' }}</h4>
-                    <div class="message-content">
-                        {{ Str::limit($message->content ?? 'Bonjour, nous vous confirmons votre réservation pour l\'événement Concert de Jazz. Votre billet est maintenant disponible dans votre espace personnel.', 150) }}
+                    @empty
+                    <div class="empty-state">
+                        <i class="fas fa-envelope-open"></i>
+                        <h4>Aucun message</h4>
+                        <p>Votre boîte de réception est vide.</p>
                     </div>
-                    <div style="margin-top: 10px;">
-                        <button class="btn btn-secondary" onclick="readMessage('{{ $message->id ?? 1 }}')">
-                            <i class="fas fa-eye"></i>
-                            Lire le message
-                        </button>
-                    </div>
+                    @endforelse
                 </div>
-                @empty
-                <div class="message-item">
-                    <div class="message-header">
-                        <div class="message-sender">Organisateur Événement</div>
-                        <div class="message-date">01/06/2024 10:30</div>
-                    </div>
-                    <h4 style="margin-bottom: 8px; color: #333;">Confirmation de votre réservation</h4>
-                    <div class="message-content">
-                        Bonjour, nous vous confirmons votre réservation pour l'événement Concert de Jazz. Votre billet est maintenant disponible dans votre espace personnel.
-                    </div>
-                    <div style="margin-top: 10px;">
-                        <button class="btn btn-secondary" onclick="readMessage('1')">
-                            <i class="fas fa-eye"></i>
-                            Lire le message
-                        </button>
-                    </div>
-                </div>
-                <div class="message-item">
-                    <div class="message-header">
-                        <div class="message-sender">Support Event World</div>
-                        <div class="message-date">28/05/2024 14:15</div>
-                    </div>
-                    <h4 style="margin-bottom: 8px; color: #333;">Bienvenue sur Event World</h4>
-                    <div class="message-content">
-                        Bienvenue sur Event World ! Découvrez notre programme de fidélité et gagnez des points à chaque achat. N'hésitez pas à nous contacter si vous avez des questions.
-                    </div>
-                    <div style="margin-top: 10px;">
-                        <button class="btn btn-secondary" onclick="readMessage('2')">
-                            <i class="fas fa-eye"></i>
-                            Lire le message
-                        </button>
-                    </div>
-                </div>
-                @endforelse
             </div>
         </section>
 

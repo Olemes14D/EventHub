@@ -325,7 +325,7 @@ class AuthController extends Controller
                 return '/organizer/dashboard';
             case 'participant':
             default:
-                return '/dashboard';
+                return '/';
         }
     }
 }

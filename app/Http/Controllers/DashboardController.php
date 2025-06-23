@@ -95,7 +95,7 @@ class DashboardController extends Controller
         // Recommandations basées sur l'historique
         $recommendations = $this->getEventRecommendations($user);
 
-        return view('dashboard.participant', compact(
+        return view('participants.dashboard', compact(
             'upcomingEvents',
             'pastEvents',
             'favoriteEvents',
@@ -191,7 +191,7 @@ class DashboardController extends Controller
                 ->count()
         ];
 
-        return view('dashboard.organizer', compact(
+        return view('organizer.dashboard', compact(
             'myEvents',
             'upcomingEvents',
             'stats',
@@ -309,7 +309,7 @@ class DashboardController extends Controller
             'pending_reports' => $pendingReports->count()
         ];
 
-        return view('dashboard.admin', compact(
+        return view('admin.dashboard', compact(
             'stats',
             'eventsToModerate',
             'recentUsers',

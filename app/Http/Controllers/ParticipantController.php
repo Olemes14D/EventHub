@@ -7,6 +7,7 @@ use App\Models\Ticket;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class ParticipantController extends Controller
 {
@@ -83,6 +84,16 @@ class ParticipantController extends Controller
 
         $loyaltyPoints = \App\Models\LoyaltyPoint::where('user_id', $participant->id)->sum('points');
 
+        $user = auth()->user();
+        $recentActivity = DB::table('activities')
+            ->where('user_id', $user->id)
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get();
+        $loyaltyHistory = \App\Models\LoyaltyPoint::where('user_id', $participant->id)
+                    ->orderBy('created_at', 'desc')
+                    ->limit(10)
+                    ->get();
         return view('participants.dashboard', compact(
             'totalTickets',
             'upcomingEvents',
@@ -91,7 +102,9 @@ class ParticipantController extends Controller
             'pastTickets',
             'favoriteEvents',
             'loyaltyPoints',
-            'upcomingTickets'
+            'upcomingTickets',
+            'recentActivity',
+            'loyaltyHistory'
         ));
     }
 

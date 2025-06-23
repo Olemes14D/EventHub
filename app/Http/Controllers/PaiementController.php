@@ -51,6 +51,34 @@ class PaiementController extends Controller
         ));
     }
 
+    public function processView(Request $request, Event $event)
+{
+    // Simulation des types de billets
+    $ticketTypes = collect([
+        (object)[
+            'name' => 'Billet Standard',
+            'quantity' => 2,
+            'price' => 5000,
+            'currency' => 'XOF'
+        ],
+        (object)[
+            'name' => 'Billet VIP',
+            'quantity' => 1,
+            'price' => 10000,
+            'currency' => 'XOF'
+        ],
+    ]);
+
+    $totalAmount = $ticketTypes->sum(fn($ticket) => $ticket->price * $ticket->quantity);
+    $serviceFees = 1000;
+    $currency = config('fedapay.default_currency', 'XOF');
+
+    return view('paiement.process', compact(
+        'event', 'ticketTypes', 'totalAmount', 'serviceFees', 'currency'
+    ));
+}
+
+
     public function prepare(Request $request)
     {
         try {
@@ -165,4 +193,7 @@ class PaiementController extends Controller
     {
         return view('paiement.confirmation', compact('event'));
     }
+
+
 }
+

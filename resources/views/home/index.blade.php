@@ -860,9 +860,8 @@
             <nav>
                 <ul class="nav-menu">
                     <li><a href="/">Accueil</a></li>
-                    <li><a href="/events">Événements</a></li>
-                    <li><a href="/categories">Catégories</a></li>
                     <li><a href="/about">À propos</a></li>
+                    <li><a href="/contact">Contacté</a></li>
                 </ul>
             </nav>
             <div class="auth-buttons">
@@ -934,13 +933,13 @@
                 </div>
 
                 <div class="filter-group">
-                    <i class="fas fa-euro-sign"></i>
+                    <i class="fas fa-xof-sign"></i>
                     <select class="filter-select" id="priceFilter">
                         <option value="">Tous les prix</option>
                         <option value="free">Gratuit</option>
-                        <option value="0-20">0€ - 20€</option>
-                        <option value="20-50">20€ - 50€</option>
-                        <option value="50+">50€+</option>
+                        <option value="0-20">0 fcfa - 20000 fcfa</option>
+                        <option value="20-50">20000 fcfa - 50000 fcfa</option>
+                        <option value="50+">50000 fcfa+</option>
                     </select>
                 </div>
 
@@ -981,19 +980,19 @@
                                 $minPrice = $event->ticketTypes->min('price') ?? 0;
                             @endphp
                             @if($minPrice > 0)
-                                À partir de {{ number_format($minPrice, 0, ',', ' ') }}€
+                                À partir de {{ number_format($minPrice, 0, ',', ' ') }}XOF
                             @else
                                 Gratuit
                             @endif
                         </div>
                         <div class="card-actions" style="margin-top: 1rem;">
                             <button class="btn btn-outline btn-sm" onclick="showEventDetails({{ $event->id }})">
-                                <a href="/events/{{ $event->id }}">
+                                <a href="/events/{{ $event->id }}" style="text-decoration-line: none; color: #718096; style="text-decoration-line: none">
                                     <i class="fas fa-info-circle"></i> Détails
                                 </a>
                             </button>
                             <button class="btn btn-primary btn-sm" onclick="showTicketPurchase({{ $event->id }})">
-                                <a href="/paiement/{{ $event->id }}"><i class="fas fa-ticket-alt"></i> Acheter</a>
+                                <a href="/paiement/{{ $event->id }}" style="text-decoration-line: none; color: white;"><i class="fas fa-ticket-alt"></i> Acheter</a>
                             </button>
                         </div>
                     </div>
@@ -1064,7 +1063,7 @@
 
                             <span class="event-price">
                                 @if($minPrice > 0)
-                                    {{ number_format($minPrice, 0, ',', ' ') }}€
+                                    {{ number_format($minPrice, 0, ',', ' ') }} FCFA
                                 @else
                                     Gratuit
                                 @endif
@@ -1078,12 +1077,12 @@
 
                         <div class="event-actions" style="margin-top: 1rem; display: flex; gap: 0.5rem;">
                             <button class="btn btn-outline btn-sm" onclick="showEventDetails({{ $event->id }})">
-                                <a href="/events/{{ $event->id }}">
+                                <a href="/events/{{ $event->id }}" style="text-decoration-line: none; color: #718096;">
                                     <i class="fas fa-info-circle"></i> Détails
                                 </a>
                             </button>
                             <button class="btn btn-primary btn-sm" onclick="showTicketPurchase({{ $event->id }})">
-                                <a href="/paiement/{{ $event->id }}"><i class="fas fa-ticket-alt"></i> Acheter</a>
+                                <a href="/paiement/{{ $event->id }}" style="text-decoration-line: none; color: white;"><i class="fas fa-ticket-alt"></i> Acheter</a>
                             </button>
                         </div>
                     </div>

@@ -36,16 +36,35 @@ use App\Http\Controllers\Organizer\LivestreamingController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\FedaPayWebhookController;
+use App\Http\Controllers\KycController;
+use App\Http\Controllers\HomeEventController;
 
 
 // ===== ROUTES PUBLIQUES =====
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/about', function () {
+    return view('home.about');
+})->name('about');
+Route::get('/contact', function () {
+    return view('home.contact');
+})->name('contact');
+Route::get('/events', [HomeEventController::class, 'index'])->name('events.index');
+
 Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
 Route::get('/participant', [ParticipantController::class, 'events'])->name('home.index');
-
 // ==== routr fedapay ====
 Route::post('/webhooks/fedapay', [FedaPayWebhookController::class, 'handleWebhook']);
 Route::get('/webhooks/fedapay/test', [FedaPayWebhookController::class, 'testWebhook']);
+
+// ==== route kyc ====
+// Routes utilisateur (authentification requise)
+Route::middleware(['auth'])->group(function () {
+    // Afficher le formulaire KYC
+    Route::get('/kyc', [KycController::class, 'index'])->name('kyc.index');
+
+    // Soumettre la demande KYC
+    Route::post('/kyc/submit', [KycController::class, 'submit'])->name('kyc.submit');
+});
 // ==== ROUTE PAIEMENT ====
 Route::prefix('paiement')->name('paiement.')->group(function () {
     Route::get('/{event}', [PaiementController::class, 'index'])->name('index');
@@ -53,6 +72,11 @@ Route::prefix('paiement')->name('paiement.')->group(function () {
     Route::post('/prepare', [PaiementController::class, 'prepare'])->name('prepare');
     Route::get('/callback', [PaiementController::class, 'callback'])->name('callback');
     Route::get('/cancel', [PaiementController::class, 'cancel'])->name('cancel');
+    Route::get('/{event}/process', [PaiementController::class, 'processView'])
+    ->name('process');
+    Route::post('/{event}/process', [PaiementController::class, 'process'])->name('paiement.process');
+
+
 });
 // Routes publiques des événements
 Route::prefix('events')->name('events.')->group(function () {
@@ -115,7 +139,7 @@ Route::middleware(['auth'])->group(function () {
         } elseif ($user->hasRole('organizer')) {
             return redirect()->route('organizer.dashboard');
         } elseif ($user->hasRole('participant')) {
-            return redirect()->route('home.index');
+            return redirect()->route('participant.dashboard');
         }
 
         return redirect()->route('home');
@@ -154,6 +178,7 @@ Route::prefix('admin')->middleware(['auth','role:admin'])->name('admin.')->group
     Route::post('admin/events/{event}/cancel', [EventController::class, 'cancel'])
     ->name('admin.events.cancel')
     ->middleware(['auth', 'role:admin']);
+    Route::get('/kyc', [KycController::class, 'adminIndex'])->name('admin.kyc.index');
     // Gestion des utilisateurs
     Route::prefix('users')->name('users.')->group(function () {
         Route::get('/', [UserManagementController::class, 'index'])->name('index');

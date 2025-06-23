@@ -659,36 +659,95 @@ body {
                 </div>
             </div>
 
-            <div class="tickets-summary">
-                <h4>Billets sélectionnés</h4>
-                @foreach($ticketTypes as $ticketType)
-                    @if($ticketType->quantity > 0)
-                    <div class="ticket-line">
-                        <div class="ticket-info">
-                            <span class="ticket-name">{{ $ticketType->name }}</span>
-                            <span class="ticket-quantity">× {{ $ticketType->quantity }}</span>
+            <!-- Sélection des billets -->
+    <div class="ticket-selection">
+        <h3>Choisissez vos billets</h3>
+
+        @if($event->ticketTypes->count() > 0)
+            <div class="ticket-types">
+                @foreach($event->ticketTypes as $ticketType)
+                    @if($ticketType->status === 'active' && $ticketType->quantity_available > 0)
+                        <div class="ticket-type-card" data-ticket-id="{{ $ticketType->id }}">
+                            <div class="ticket-type-info">
+                                <h4 class="ticket-name">{{ $ticketType->name }}</h4>
+                                @if($ticketType->description)
+                                    <p class="ticket-description">{{ $ticketType->description }}</p>
+                                @endif
+                                <div class="ticket-details">
+                                    <span class="ticket-price">{{ number_format($ticketType->price, 0, ',', ' ') }} {{ $ticketType->currency }}</span>
+                                    <span class="ticket-available">{{ $ticketType->quantity_available }} disponible(s)</span>
+                                </div>
+
+                                @if($ticketType->sale_start_date && now() < $ticketType->sale_start_date)
+                                    <div class="ticket-status sale-not-started">
+                                        <i class="fas fa-clock"></i>
+                                        Vente commence le {{ \Carbon\Carbon::parse($ticketType->sale_start_date)->format('d/m/Y à H:i') }}
+                                    </div>
+
+                                            <div class="ticket-quantity-selector">
+                                            <label for="quantity_{{ $ticketType->id }}">Quantité :</label>
+                                            <div class="quantity-controls">
+                                                <button type="button" class="quantity-btn decrease" data-ticket-id="{{ $ticketType->id }}">
+                                                    <i class="fas fa-minus"></i>
+                                                </button>
+                                                <input type="number"
+                                                       id="quantity_{{ $ticketType->id }}"
+                                                       class="quantity-input"
+                                                       data-ticket-id="{{ $ticketType->id }}"
+                                                       data-price="{{ $ticketType->price }}"
+                                                       data-currency="{{ $ticketType->currency }}"
+                                                       data-max="{{ $ticketType->quantity_available }}"
+                                                       min="0"
+                                                       max="{{ $ticketType->quantity_available }}"
+                                                       value="0"
+                                                       readonly>
+                                                <button type="button" class="quantity-btn increase" data-ticket-id="{{ $ticketType->id }}">
+                                                    <i class="fas fa-plus"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                @endif
+                            </div>
                         </div>
-                        <div class="ticket-price">
-                            {{ number_format($ticketType->price * $ticketType->quantity, 0, ',', ' ') }} {{ $ticketType->currency }}
-                        </div>
-                    </div>
                     @endif
                 @endforeach
             </div>
+        @else
+            <div class="no-tickets">
+                <i class="fas fa-ticket-alt"></i>
+                <p>Aucun billet disponible pour cet événement.</p>
+            </div>
+        @endif
+    </div>
+
+    <!-- Résumé de la commande -->
+    <div class="order-summary" id="order-summary" style="display: none;">
+        <h3>Résumé de votre commande</h3>
+
+        <div class="selected-tickets" id="selected-tickets">
+            <!-- Les billets sélectionnés seront ajoutés ici dynamiquement -->
+        </div>
+
+        <div class="total-section">
+            <div class="subtotal">
+                <span>Sous-total</span>
+                <span id="subtotal-amount">0 FCFA</span>
+            </div>
+            <div class="fees">
+                <span>Frais de service (5%)</span>
+                <span id="service-fees">0 FCFA</span>
+            </div>
+            <div class="total">
+                <span>Total</span>
+                <span id="total-amount">0 FCFA</span>
+            </div>
+        </div>
+
+    </div>
 
             <div class="total-section">
-                <div class="subtotal">
-                    <span>Sous-total</span>
-                    <span>{{ number_format($totalAmount, 0, ',', ' ') }} {{ $currency }}</span>
-                </div>
-                <div class="fees">
-                    <span>Frais de service</span>
-                    <span>{{ number_format($serviceFees, 0, ',', ' ') }} {{ $currency }}</span>
-                </div>
-                <div class="total">
-                    <span>Total</span>
-                    <span>{{ number_format($totalAmount + $serviceFees, 0, ',', ' ') }} {{ $currency }}</span>
-                </div>
+
             </div>
         </div>
 
@@ -696,7 +755,7 @@ body {
         <div class="payment-form">
             <h2>Informations de paiement</h2>
 
-            <form id="payment-form" action="{{ route('paiement.process') }}" method="POST">
+            <form action="{{ route('paiement.process', ['event' => $event->id]) }}" method="POST">
                 @csrf
 
                 <!-- Champs cachés pour les données de commande -->
@@ -840,6 +899,133 @@ body {
 <script src="https://js.fedapay.com/v1/fedapay.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    const quantityInputs = document.querySelectorAll('.quantity-input');
+    const decreaseButtons = document.querySelectorAll('.quantity-btn.decrease');
+    const increaseButtons = document.querySelectorAll('.quantity-btn.increase');
+    const orderSummary = document.getElementById('order-summary');
+    const selectedTicketsContainer = document.getElementById('selected-tickets');
+    const proceedButton = document.getElementById('proceed-to-payment');
+    const paymentFormSection = document.getElementById('payment-form-section');
+    const backToSelectionButton = document.getElementById('back-to-selection');
+
+    let selectedTickets = {};
+    const serviceFeeRate = 0.05; // 5%
+
+    // Gestion des boutons de quantité
+    decreaseButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const ticketId = this.dataset.ticketId;
+            const input = document.getElementById(`quantity_${ticketId}`);
+            const currentValue = parseInt(input.value);
+
+            if (currentValue > 0) {
+                input.value = currentValue - 1;
+                updateSelectedTickets();
+            }
+        });
+    });
+
+    increaseButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const ticketId = this.dataset.ticketId;
+            const input = document.getElementById(`quantity_${ticketId}`);
+            const currentValue = parseInt(input.value);
+            const maxValue = parseInt(input.dataset.max);
+
+            if (currentValue < maxValue) {
+                input.value = currentValue + 1;
+                updateSelectedTickets();
+            }
+        });
+    });
+
+    // Gestion des changements directs dans les inputs
+    quantityInputs.forEach(input => {
+        input.addEventListener('change', function() {
+            const maxValue = parseInt(this.dataset.max);
+            let value = parseInt(this.value);
+
+            if (isNaN(value) || value < 0) {
+                value = 0;
+            } else if (value > maxValue) {
+                value = maxValue;
+            }
+
+            this.value = value;
+            updateSelectedTickets();
+        });
+    });
+
+    function updateSelectedTickets() {
+        selectedTickets = {};
+        let subtotal = 0;
+        let hasTickets = false;
+
+        quantityInputs.forEach(input => {
+            const quantity = parseInt(input.value);
+            if (quantity > 0) {
+                const ticketId = input.dataset.ticketId;
+                const price = parseFloat(input.dataset.price);
+                const currency = input.dataset.currency;
+                const ticketName = document.querySelector(`[data-ticket-id="${ticketId}"] .ticket-name`).textContent;
+
+                selectedTickets[ticketId] = {
+                    name: ticketName,
+                    price: price,
+                    currency: currency,
+                    quantity: quantity,
+                    total: price * quantity
+                };
+
+                subtotal += price * quantity;
+                hasTickets = true;
+            }
+        });
+
+        // Mettre à jour l'affichage
+        if (hasTickets) {
+            displayOrderSummary(subtotal);
+            orderSummary.style.display = 'block';
+        } else {
+            orderSummary.style.display = 'none';
+        }
+    }
+
+    function displayOrderSummary(subtotal) {
+        // Afficher les billets sélectionnés
+        selectedTicketsContainer.innerHTML = '';
+        Object.entries(selectedTickets).forEach(([ticketId, ticket]) => {
+            const ticketElement = document.createElement('div');
+            ticketElement.className = 'ticket-line';
+            ticketElement.innerHTML = `
+                <div class="ticket-info">
+                    <span class="ticket-name">${ticket.name}</span>
+                    <span class="ticket-quantity">× ${ticket.quantity}</span>
+                </div>
+                <div class="ticket-price">
+                    ${formatCurrency(ticket.total)} ${ticket.currency}
+                </div>
+            `;
+            selectedTicketsContainer.appendChild(ticketElement);
+        });
+
+        // Calculer les totaux
+        const serviceFees = subtotal * serviceFeeRate;
+        const total = subtotal + serviceFees;
+
+        // Mettre à jour les montants
+        document.getElementById('subtotal-amount').textContent = `${formatCurrency(subtotal)} FCFA`;
+        document.getElementById('service-fees').textContent = `${formatCurrency(serviceFees)} FCFA`;
+        document.getElementById('total-amount').textContent = `${formatCurrency(total)} FCFA`;
+    }
+
+    function formatCurrency(amount) {
+        return new Intl.NumberFormat('fr-FR', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        }).format(amount);
+    }
+document.addEventListener('DOMContentLoaded', function() {
     // Configuration FedaPay
     FedaPay.setApiKey('{{ config("fedapay.public_key") }}');
     FedaPay.setEnvironment('{{ config("fedapay.environment", "sandbox") }}');
@@ -961,6 +1147,65 @@ document.addEventListener('DOMContentLoaded', function() {
                 this.classList.remove('error');
             }
         });
+    });
+});
+// Procéder au paiement
+    proceedButton.addEventListener('click', function() {
+        // Vérifier si l'utilisateur est connecté
+        @guest
+            alert('Vous devez être connecté pour effectuer un achat.');
+            window.location.href = '{{ route("login") }}';
+            return;
+        @endguest
+
+        // Calculer les totaux
+        let subtotal = 0;
+        Object.values(selectedTickets).forEach(ticket => {
+            subtotal += ticket.total;
+        });
+
+        const serviceFees = subtotal * serviceFeeRate;
+        const total = subtotal + serviceFees;
+
+        // Mettre à jour les champs cachés
+        document.getElementById('hidden_total_amount').value = total;
+        document.getElementById('hidden_selected_tickets').value = JSON.stringify(selectedTickets);
+        document.getElementById('pay-button-text').textContent = `Payer ${formatCurrency(total)} FCFA`;
+
+        // Afficher le formulaire de paiement
+        document.querySelector('.ticket-selection').style.display = 'none';
+        orderSummary.style.display = 'none';
+        paymentFormSection.style.display = 'block';
+
+        // Scroll vers le haut
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Retour à la sélection
+    backToSelectionButton.addEventListener('click', function() {
+        paymentFormSection.style.display = 'none';
+        document.querySelector('.ticket-selection').style.display = 'block';
+
+        // Réafficher le résumé s'il y a des billets sélectionnés
+        if (Object.keys(selectedTickets).length > 0) {
+            orderSummary.style.display = 'block';
+        }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Validation du formulaire
+    document.getElementById('payment-form').addEventListener('submit', function(e) {
+        if (Object.keys(selectedTickets).length === 0) {
+            e.preventDefault();
+            alert('Veuillez sélectionner au moins un billet.');
+            return false;
+        }
+
+        // Désactiver le bouton pour éviter les doubles clics
+        const payButton = document.getElementById('pay-button');
+        payButton.disabled = true;
+        payButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Traitement en cours...';
     });
 });
 </script>
